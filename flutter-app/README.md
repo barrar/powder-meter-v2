@@ -22,7 +22,9 @@ Cross-platform client for Powder Meter on iOS, Android, macOS, and web.
 ```bash
 cd flutter-app
 flutter pub get
-flutter run -d macos
+cp config/firebase.env.example config/firebase.dev.env
+# Fill config/firebase.dev.env with real values.
+flutter run -d macos --dart-define-from-file=config/firebase.dev.env
 ```
 
 Default API endpoint is deployed backend:
@@ -31,28 +33,48 @@ Default API endpoint is deployed backend:
 To use local Firebase emulators instead, override:
 ```bash
 flutter run -d macos \
+  --dart-define-from-file=config/firebase.dev.env \
   --dart-define=POWDER_METER_API_BASE_URL=http://127.0.0.1:5001/powder-meter-84ac5/us-central1/api
 ```
 
 ## Required Dart Defines
-At minimum provide Firebase values for each platform you run:
+Set these in `config/firebase.dev.env` (or your CI secret file) and pass them with `--dart-define-from-file`.
+
+Required for all platforms:
 - `FIREBASE_PROJECT_ID`
 - `FIREBASE_MESSAGING_SENDER_ID`
-- Platform-specific API key + app ID values
+- `FIREBASE_STORAGE_BUCKET`
+
+Required for web:
+- `FIREBASE_WEB_API_KEY`
+- `FIREBASE_WEB_APP_ID`
+- `FIREBASE_AUTH_DOMAIN`
+- `FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY`
+
+Required for Android:
+- `FIREBASE_ANDROID_API_KEY`
+- `FIREBASE_ANDROID_APP_ID`
+
+Required for iOS/macOS:
+- `FIREBASE_IOS_API_KEY`
+- `FIREBASE_IOS_APP_ID`
+- `FIREBASE_IOS_BUNDLE_ID`
+
+Optional:
+- `FIREBASE_DATABASE_URL`
+- `FIREBASE_MEASUREMENT_ID`
+- `FIREBASE_APPCHECK_WEB_PROVIDER` (`enterprise` default, or `v3`)
 
 Example (web):
 ```bash
 flutter run -d chrome \
-  --dart-define=POWDER_METER_API_BASE_URL=https://us-central1-powder-meter-84ac5.cloudfunctions.net/api \
-  --dart-define=FIREBASE_PROJECT_ID=powder-meter-84ac5 \
-  --dart-define=FIREBASE_MESSAGING_SENDER_ID=<sender-id> \
-  --dart-define=FIREBASE_WEB_API_KEY=<api-key> \
-  --dart-define=FIREBASE_WEB_APP_ID=<app-id> \
-  --dart-define=FIREBASE_AUTH_DOMAIN=powder-meter-84ac5.firebaseapp.com \
-  --dart-define=FIREBASE_STORAGE_BUCKET=powder-meter-84ac5.firebasestorage.app \
-  --dart-define=FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY=<app-check-site-key> \
-  --dart-define=FIREBASE_APPCHECK_WEB_PROVIDER=enterprise
+  --dart-define-from-file=config/firebase.dev.env
 ```
+
+## Native Firebase Files (Not Tracked)
+- `android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist` are intentionally ignored by git.
+- Use `android/app/google-services.json.example` and `ios/Runner/GoogleService-Info.plist.example` as templates only.
+- Source real files from a secure local secret manager or CI secret injection.
 
 ## Notes
 - Push registration runs only on iOS/Android.

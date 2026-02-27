@@ -36,6 +36,10 @@ ui-debug.log*
 
 # firebase
 .firebase/
+flutter-app/android/app/google-services.json
+flutter-app/ios/Runner/GoogleService-Info.plist
+flutter-app/config/firebase*.env
+!flutter-app/config/firebase.env.example
 
 # typescript
 *.tsbuildinfo

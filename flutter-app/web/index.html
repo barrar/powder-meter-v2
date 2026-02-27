@@ -31,26 +31,6 @@
 
   <title>powder_meter_flutter</title>
   <link rel="manifest" href="manifest.json">
-  <script src="https://www.google.com/recaptcha/enterprise.js?render=REDACTED_RECAPTCHA_SITE_KEY"></script>
-  <script>
-    window.powderMeterRecaptchaExecute = function (action) {
-      return new Promise(function (resolve, reject) {
-        if (!window.grecaptcha || !window.grecaptcha.enterprise) {
-          resolve(null);
-          return;
-        }
-
-        window.grecaptcha.enterprise.ready(function () {
-          window.grecaptcha.enterprise
-            .execute("REDACTED_RECAPTCHA_SITE_KEY", {
-              action: action || "api_request",
-            })
-            .then(resolve)
-            .catch(reject);
-        });
-      });
-    };
-  </script>
 </head>
 <body>
   <script src="flutter_bootstrap.js" async></script>

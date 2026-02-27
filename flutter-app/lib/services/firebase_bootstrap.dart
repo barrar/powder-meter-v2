@@ -9,6 +9,8 @@ const _appCheckActivationTimeout = Duration(seconds: 8);
 const _defaultWebAppCheckProvider = 'enterprise';
 
 Future<void> initializeFirebase() async {
+  PowderMeterFirebaseOptions.validateConfiguration();
+
   if (Firebase.apps.isEmpty) {
     await Firebase.initializeApp(
       options: PowderMeterFirebaseOptions.currentPlatform,
@@ -44,20 +46,17 @@ Future<void> initializeFirebase() async {
 Future<void> _activateAppCheckIfConfigured() async {
   final webRecaptchaSiteKey = const String.fromEnvironment(
     'FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY',
-    defaultValue: 'REDACTED_RECAPTCHA_SITE_KEY',
   );
   final webAppCheckProvider = const String.fromEnvironment(
     'FIREBASE_APPCHECK_WEB_PROVIDER',
     defaultValue: _defaultWebAppCheckProvider,
   ).toLowerCase();
 
-  if (kIsWeb && webRecaptchaSiteKey.isEmpty) {
-    if (kDebugMode) {
-      debugPrint(
-        'Skipping Firebase App Check on web: no reCAPTCHA site key provided.',
-      );
-    }
-    return;
+  if (kIsWeb && webRecaptchaSiteKey.trim().isEmpty) {
+    throw StateError(
+      'Missing required Firebase App Check configuration: '
+      'FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY.',
+    );
   }
 
   try {
