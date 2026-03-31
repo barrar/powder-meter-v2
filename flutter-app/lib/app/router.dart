@@ -1,37 +1,58 @@
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import '../data/providers.dart';
 import '../features/alerts/presentation/alert_inbox_screen.dart';
 import '../features/alerts/presentation/alert_settings_screen.dart';
 import '../features/forecast/presentation/forecast_screen.dart';
 
-final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>((ref) => GlobalKey<NavigatorState>());
+final rootNavigatorKeyProvider = Provider<GlobalKey<NavigatorState>>(
+  (ref) => GlobalKey<NavigatorState>(),
+);
 
 final appRouterProvider = Provider<GoRouter>((ref) {
   final navigatorKey = ref.watch(rootNavigatorKeyProvider);
+  final analytics = ref.watch(firebaseAnalyticsProvider);
 
   return GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: '/forecast',
     routes: <RouteBase>[
       ShellRoute(
-        builder: (context, state, child) => _RootScaffold(
-          currentLocation: state.matchedLocation,
-          child: child,
-        ),
+        observers: <NavigatorObserver>[
+          FirebaseAnalyticsObserver(analytics: analytics),
+        ],
+        builder: (context, state, child) =>
+            _RootScaffold(currentLocation: state.matchedLocation, child: child),
         routes: <RouteBase>[
           GoRoute(
+            name: 'forecast',
             path: '/forecast',
-            pageBuilder: (context, state) => const NoTransitionPage<void>(child: ForecastScreen()),
+            pageBuilder: (context, state) => NoTransitionPage<void>(
+              key: state.pageKey,
+              name: 'forecast',
+              child: const ForecastScreen(),
+            ),
           ),
           GoRoute(
+            name: 'alert-settings',
             path: '/alerts/settings',
-            pageBuilder: (context, state) => const NoTransitionPage<void>(child: AlertSettingsScreen()),
+            pageBuilder: (context, state) => NoTransitionPage<void>(
+              key: state.pageKey,
+              name: 'alert-settings',
+              child: const AlertSettingsScreen(),
+            ),
           ),
           GoRoute(
+            name: 'alert-inbox',
             path: '/alerts/inbox',
-            pageBuilder: (context, state) => const NoTransitionPage<void>(child: AlertInboxScreen()),
+            pageBuilder: (context, state) => NoTransitionPage<void>(
+              key: state.pageKey,
+              name: 'alert-inbox',
+              child: const AlertInboxScreen(),
+            ),
           ),
         ],
       ),
@@ -40,10 +61,7 @@ final appRouterProvider = Provider<GoRouter>((ref) {
 });
 
 class _RootScaffold extends StatelessWidget {
-  const _RootScaffold({
-    required this.currentLocation,
-    required this.child,
-  });
+  const _RootScaffold({required this.currentLocation, required this.child});
 
   final String currentLocation;
   final Widget child;
@@ -75,7 +93,10 @@ class _RootScaffold extends StatelessWidget {
         destinations: const <NavigationDestination>[
           NavigationDestination(icon: Icon(Icons.snowing), label: 'Forecast'),
           NavigationDestination(icon: Icon(Icons.tune), label: 'Rules'),
-          NavigationDestination(icon: Icon(Icons.notifications), label: 'Inbox'),
+          NavigationDestination(
+            icon: Icon(Icons.notifications),
+            label: 'Inbox',
+          ),
         ],
       ),
     );

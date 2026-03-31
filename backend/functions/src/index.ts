@@ -1,6 +1,7 @@
 import { onRequest } from "firebase-functions/v2/https";
 import router from "./api/router";
 import { evaluateAlerts } from "./jobs/evaluateAlerts";
+import { refreshMtBachelorForecastCache } from "./jobs/refreshMtBachelorForecastCache";
 
 export const api = onRequest(
   {
@@ -14,3 +15,4 @@ export const api = onRequest(
 );
 
 export { evaluateAlerts };
+export { refreshMtBachelorForecastCache };

@@ -31,31 +31,31 @@ class PowderMeterApiClient {
             options.headers['Authorization'] = 'Bearer $token';
           }
 
-          try {
-            String? appCheckToken = await FirebaseAppCheck.instance.getToken(
-              false,
+          final appCheckToken = await _resolveAppCheckToken();
+          if (appCheckToken == null || appCheckToken.isEmpty) {
+            handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.unknown,
+                message:
+                    'Unable to obtain Firebase App Check token. '
+                    'For Android release builds, verify Play Integrity is '
+                    'enabled in Firebase App Check, SHA-256 fingerprints are '
+                    'registered, and the app is installed from Google Play.',
+              ),
             );
-            if (appCheckToken == null || appCheckToken.isEmpty) {
-              appCheckToken = await FirebaseAppCheck.instance.getToken(true);
-            }
-            if (appCheckToken != null && appCheckToken.isNotEmpty) {
-              options.headers['X-Firebase-AppCheck'] = appCheckToken;
-            } else if (kDebugMode) {
-              debugPrint(
-                'Firebase App Check token unavailable; request will be sent without X-Firebase-AppCheck.',
-              );
-            }
-          } catch (error) {
-            if (kDebugMode) {
-              debugPrint('Firebase App Check token lookup failed: $error');
-            }
+            return;
           }
 
+          options.headers['X-Firebase-AppCheck'] = appCheckToken;
           handler.next(options);
         },
       ),
     );
   }
+
+  static const int _appCheckTokenLookupAttempts = 3;
+  static const Duration _appCheckTokenRetryDelay = Duration(milliseconds: 800);
 
   final Dio _dio;
   final FirebaseAuth _auth;
@@ -168,5 +168,37 @@ class PowderMeterApiClient {
 
       throw ApiException(message, statusCode: error.response?.statusCode);
     }
+  }
+
+  Future<String?> _resolveAppCheckToken() async {
+    for (
+      var attempt = 0;
+      attempt < _appCheckTokenLookupAttempts;
+      attempt += 1
+    ) {
+      try {
+        final token = await FirebaseAppCheck.instance.getToken(attempt > 0);
+        if (token != null && token.isNotEmpty) {
+          return token;
+        }
+      } catch (error) {
+        if (kDebugMode) {
+          debugPrint('Firebase App Check token lookup failed: $error');
+        }
+      }
+
+      if (attempt + 1 < _appCheckTokenLookupAttempts) {
+        await Future<void>.delayed(_appCheckTokenRetryDelay);
+      }
+    }
+
+    if (kDebugMode) {
+      debugPrint(
+        'Firebase App Check token unavailable after '
+        '$_appCheckTokenLookupAttempts attempts.',
+      );
+    }
+
+    return null;
   }
 }

@@ -1,4 +1,4 @@
-package com.powdermeter.app
+package com.nobrakes.android.powdermeter
 
 import android.app.Application
 

@@ -6,6 +6,7 @@ Server side for Powder Meter alerts and forecast API.
 - Cloud Functions v2 (`functions/src`)
 - Firestore (`firestore.rules`, `firestore.indexes.json`)
 - Cloud Scheduler job (`evaluateAlerts`, every 3 hours)
+- Cloud Scheduler job (`refreshMtBachelorForecastCache`, every 4 hours)
 - Firebase Realtime Database cache for NOAA gridpoint data (4h TTL)
 - Firebase Hosting for Flutter web (`../flutter-app/build/web`)
 

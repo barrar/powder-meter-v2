@@ -7,29 +7,37 @@ import 'firebase_options.dart';
 
 const _appCheckActivationTimeout = Duration(seconds: 8);
 const _defaultWebAppCheckProvider = 'enterprise';
+const _defaultAndroidAppCheckProvider = 'play_integrity';
+const _defaultAppleAppCheckProvider = 'app_attest_with_device_check_fallback';
 
 Future<void> initializeFirebase() async {
-  PowderMeterFirebaseOptions.validateConfiguration();
+  final options = PowderMeterFirebaseOptions.currentPlatformOptions;
 
   if (Firebase.apps.isEmpty) {
-    await Firebase.initializeApp(
-      options: PowderMeterFirebaseOptions.currentPlatform,
-    );
+    if (options == null) {
+      await Firebase.initializeApp();
+    } else {
+      await Firebase.initializeApp(options: options);
+    }
   }
 
   // Web App Check activation can occasionally stall if provider setup is misconfigured.
   // Never block app boot indefinitely waiting for App Check.
-  await _activateAppCheckIfConfigured().timeout(
-    _appCheckActivationTimeout,
-    onTimeout: () {
-      if (kDebugMode) {
-        debugPrint(
-          'Timed out activating Firebase App Check after '
-          '${_appCheckActivationTimeout.inSeconds}s.',
-        );
-      }
-    },
-  );
+  if (kIsWeb) {
+    await _activateAppCheckIfConfigured().timeout(
+      _appCheckActivationTimeout,
+      onTimeout: () {
+        if (kDebugMode) {
+          debugPrint(
+            'Timed out activating Firebase App Check after '
+            '${_appCheckActivationTimeout.inSeconds}s.',
+          );
+        }
+      },
+    );
+  } else {
+    await _activateAppCheckIfConfigured();
+  }
 
   final auth = FirebaseAuth.instance;
   if (auth.currentUser == null) {
@@ -70,13 +78,81 @@ Future<void> _activateAppCheckIfConfigured() async {
       return;
     }
 
+    final androidProvider = _resolveAndroidAppCheckProvider();
+    final appleProvider = _resolveAppleAppCheckProvider();
+
     await FirebaseAppCheck.instance.activate(
-      providerAndroid: const AndroidDebugProvider(),
-      providerApple: const AppleDebugProvider(),
+      providerAndroid: androidProvider,
+      providerApple: appleProvider,
     );
+    await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
   } catch (error) {
     if (kDebugMode) {
       debugPrint('Firebase App Check activation failed: $error');
     }
+  }
+}
+
+AndroidAppCheckProvider _resolveAndroidAppCheckProvider() {
+  final configuredProvider = const String.fromEnvironment(
+    'FIREBASE_APPCHECK_ANDROID_PROVIDER',
+  ).trim().toLowerCase();
+  final provider = configuredProvider.isEmpty
+      ? (kDebugMode ? 'debug' : _defaultAndroidAppCheckProvider)
+      : configuredProvider;
+  final debugToken = const String.fromEnvironment(
+    'FIREBASE_APPCHECK_ANDROID_DEBUG_TOKEN',
+  ).trim();
+
+  switch (provider) {
+    case 'debug':
+      if (debugToken.isEmpty) {
+        return const AndroidDebugProvider();
+      }
+      return AndroidDebugProvider(debugToken: debugToken);
+    case 'play_integrity':
+    case 'playintegrity':
+      return const AndroidPlayIntegrityProvider();
+    default:
+      throw StateError(
+        'Unsupported FIREBASE_APPCHECK_ANDROID_PROVIDER="$provider". '
+        'Use "debug" or "play_integrity".',
+      );
+  }
+}
+
+AppleAppCheckProvider _resolveAppleAppCheckProvider() {
+  final configuredProvider = const String.fromEnvironment(
+    'FIREBASE_APPCHECK_APPLE_PROVIDER',
+  ).trim().toLowerCase();
+  final provider = configuredProvider.isEmpty
+      ? (kDebugMode ? 'debug' : _defaultAppleAppCheckProvider)
+      : configuredProvider;
+  final debugToken = const String.fromEnvironment(
+    'FIREBASE_APPCHECK_APPLE_DEBUG_TOKEN',
+  ).trim();
+
+  switch (provider) {
+    case 'debug':
+      if (debugToken.isEmpty) {
+        return const AppleDebugProvider();
+      }
+      return AppleDebugProvider(debugToken: debugToken);
+    case 'device_check':
+    case 'devicecheck':
+      return const AppleDeviceCheckProvider();
+    case 'app_attest':
+    case 'appattest':
+      return const AppleAppAttestProvider();
+    case 'app_attest_with_device_check_fallback':
+    case 'appattestwithdevicecheckfallback':
+    case 'app_attest_fallback':
+      return const AppleAppAttestWithDeviceCheckFallbackProvider();
+    default:
+      throw StateError(
+        'Unsupported FIREBASE_APPCHECK_APPLE_PROVIDER="$provider". '
+        'Use "debug", "device_check", "app_attest", or '
+        '"app_attest_with_device_check_fallback".',
+      );
   }
 }

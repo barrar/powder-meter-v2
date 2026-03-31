@@ -18,18 +18,24 @@ dayjs.extend(utc);
 
 const buildCacheKey = (office: string, x: number, y: number) => `weather-grid:${office}:${x},${y}`;
 
-const readOrFetchGridpointData = async (locationId?: string) => {
+const readOrFetchGridpointData = async (locationId?: string, forceRefresh = false) => {
   const location = getForecastLocation(locationId);
   const cacheKey = buildCacheKey(location.gridpoints.office, location.gridpoints.x, location.gridpoints.y);
 
-  const cachedData = await readCache<NOAAGridpointResponse>(cacheKey);
-  if (cachedData) {
-    return { data: cachedData, cacheHit: true, location };
+  if (!forceRefresh) {
+    const cachedData = await readCache<NOAAGridpointResponse>(cacheKey);
+    if (cachedData) {
+      return { data: cachedData, cacheHit: true, location };
+    }
   }
 
   const fetchedData = await fetchGridpointData(location);
   await writeCache(cacheKey, fetchedData);
   return { data: fetchedData, cacheHit: false, location };
+};
+
+export const refreshForecastCache = async (locationId?: string) => {
+  await readOrFetchGridpointData(locationId, true);
 };
 
 export const getForecast = async (locationId?: string): Promise<ForecastPoint[]> => {

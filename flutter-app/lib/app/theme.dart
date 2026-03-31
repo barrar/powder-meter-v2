@@ -32,5 +32,14 @@ ThemeData buildAppTheme() {
       fillColor: Color.fromRGBO(255, 255, 255, 0.05),
       border: OutlineInputBorder(),
     ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: const Color.fromRGBO(20, 34, 61, 0.95),
+      contentTextStyle: base.textTheme.bodyMedium?.copyWith(
+        color: AppColors.textPrimary,
+        fontWeight: FontWeight.w600,
+      ),
+      actionTextColor: AppColors.secondary,
+    ),
   );
 }

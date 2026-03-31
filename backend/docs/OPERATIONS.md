@@ -17,12 +17,14 @@
 - `REQUIRE_APP_CHECK=true|false` (defaults to `true`)
 
 ## Scheduler Behavior
-- Runs every 3 hours.
+- `evaluateAlerts` runs every 3 hours.
 - Evaluates enabled rules.
 - Applies per-user pacing:
   - max 2 sends per day
   - min 6h between sends
 - Dedupes by user + location + forecast day key.
+- `refreshMtBachelorForecastCache` runs every 4 hours.
+- Refreshes NOAA cache entries for Mt. Bachelor (`bachelor`).
 
 ## Logging Signals
 - `Alert job started`

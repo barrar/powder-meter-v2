@@ -2,43 +2,33 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 
 class PowderMeterFirebaseOptions {
-  static FirebaseOptions get currentPlatform {
-    validateConfiguration();
+  static FirebaseOptions? get currentPlatformOptions {
     final config = _FirebaseEnvConfig.load();
-
-    if (kIsWeb) {
-      return config.web;
-    }
-
-    switch (defaultTargetPlatform) {
-      case TargetPlatform.android:
-        return config.android;
-      case TargetPlatform.iOS:
-        return config.ios;
-      case TargetPlatform.macOS:
-        return config.macos;
-      case TargetPlatform.windows:
-      case TargetPlatform.linux:
-      case TargetPlatform.fuchsia:
-        return config.web;
-    }
-  }
-
-  static void validateConfiguration() {
-    final config = _FirebaseEnvConfig.load();
+    final platform = defaultTargetPlatform;
     final missing = config.missingKeysForCurrentPlatform(
       isWeb: kIsWeb,
-      platform: defaultTargetPlatform,
+      platform: platform,
     );
 
     if (missing.isEmpty) {
-      return;
+      return config.optionsForCurrentPlatform(
+        isWeb: kIsWeb,
+        platform: platform,
+      );
+    }
+
+    if (config.canUseNativeFallback(isWeb: kIsWeb, platform: platform)) {
+      return null;
     }
 
     throw StateError(
       'Missing required Firebase configuration: ${missing.join(', ')}. '
       'Provide these values via --dart-define or --dart-define-from-file.',
     );
+  }
+
+  static void validateConfiguration() {
+    currentPlatformOptions;
   }
 }
 
@@ -91,6 +81,28 @@ class _FirebaseEnvConfig {
   final String iosAppId;
   final String iosBundleId;
 
+  FirebaseOptions optionsForCurrentPlatform({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    if (isWeb) {
+      return web;
+    }
+
+    switch (platform) {
+      case TargetPlatform.android:
+        return android;
+      case TargetPlatform.iOS:
+        return ios;
+      case TargetPlatform.macOS:
+        return macos;
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+      case TargetPlatform.fuchsia:
+        return web;
+    }
+  }
+
   List<String> missingKeysForCurrentPlatform({
     required bool isWeb,
     required TargetPlatform platform,
@@ -132,6 +144,67 @@ class _FirebaseEnvConfig {
         requireValue(webAppId, 'FIREBASE_WEB_APP_ID');
         requireValue(authDomain, 'FIREBASE_AUTH_DOMAIN');
         return missing;
+    }
+  }
+
+  bool canUseNativeFallback({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    if (isWeb) {
+      return false;
+    }
+
+    switch (platform) {
+      case TargetPlatform.android:
+      case TargetPlatform.iOS:
+        return _requiredValuesForCurrentPlatform(
+          isWeb: isWeb,
+          platform: platform,
+        ).every((value) => value.trim().isEmpty);
+      case TargetPlatform.macOS:
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+      case TargetPlatform.fuchsia:
+        return false;
+    }
+  }
+
+  List<String> _requiredValuesForCurrentPlatform({
+    required bool isWeb,
+    required TargetPlatform platform,
+  }) {
+    final values = <String>[projectId, messagingSenderId, storageBucket];
+
+    if (isWeb) {
+      values
+        ..add(webApiKey)
+        ..add(webAppId)
+        ..add(authDomain);
+      return values;
+    }
+
+    switch (platform) {
+      case TargetPlatform.android:
+        values
+          ..add(androidApiKey)
+          ..add(androidAppId);
+        return values;
+      case TargetPlatform.iOS:
+      case TargetPlatform.macOS:
+        values
+          ..add(iosApiKey)
+          ..add(iosAppId)
+          ..add(iosBundleId);
+        return values;
+      case TargetPlatform.windows:
+      case TargetPlatform.linux:
+      case TargetPlatform.fuchsia:
+        values
+          ..add(webApiKey)
+          ..add(webAppId)
+          ..add(authDomain);
+        return values;
     }
   }
 

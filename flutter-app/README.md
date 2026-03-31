@@ -5,6 +5,7 @@ Cross-platform client for Powder Meter on iOS, Android, macOS, and web.
 ## Stack
 - Flutter + Riverpod + Dio
 - Firebase Auth (anonymous)
+- Firebase Analytics
 - Firebase Messaging (iOS/Android)
 - Firebase App Check
 - Backend API from `../backend`
@@ -62,8 +63,12 @@ Required for iOS/macOS:
 
 Optional:
 - `FIREBASE_DATABASE_URL`
-- `FIREBASE_MEASUREMENT_ID`
+- `FIREBASE_MEASUREMENT_ID` (recommended for web analytics)
 - `FIREBASE_APPCHECK_WEB_PROVIDER` (`enterprise` default, or `v3`)
+- `FIREBASE_APPCHECK_ANDROID_PROVIDER` (`debug` in debug builds, `play_integrity` otherwise)
+- `FIREBASE_APPCHECK_ANDROID_DEBUG_TOKEN` (used only when Android provider is `debug`)
+- `FIREBASE_APPCHECK_APPLE_PROVIDER` (`debug` in debug builds, `app_attest_with_device_check_fallback` otherwise)
+- `FIREBASE_APPCHECK_APPLE_DEBUG_TOKEN` (used only when Apple provider is `debug`)
 
 Example (web):
 ```bash
@@ -82,4 +87,6 @@ flutter run -d chrome \
 - API requests include `X-Firebase-AppCheck` when a token is available.
 - Backend App Check enforcement is enabled by default (`REQUIRE_APP_CHECK=true`).
 - `FIREBASE_APPCHECK_WEB_PROVIDER` supports `enterprise` (default) and `v3`.
+- Android production builds default to the Play Integrity App Check provider.
+- Apple production builds default to App Attest with Device Check fallback.
 - Local web runs (`localhost` / `127.0.0.1`) enable App Check debug token mode automatically; register the printed token in Firebase Console > App Check > Manage debug tokens.
