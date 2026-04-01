@@ -22,8 +22,10 @@
   - max 2 sends per day
   - min 6h between sends
 - Dedupes by user + location + forecast day key.
-- `refreshAllForecastCaches` runs every 2 hours.
-- Refreshes NOAA cache entries for all configured resorts with a 5-second delay between requests.
+- `refreshAllForecastCaches` runs every hour.
+- Refreshes only cache entries missing data or expiring within the next hour.
+- Uses NOAA `Expires` headers to avoid unnecessary refreshes, with a max of 20 API requests per run.
+- Waits 10 seconds between NOAA requests and waits 30 seconds before retrying failed requests.
 - Publishes normalized forecast snapshots to `public/v1/forecastByLocation/{locationId}`.
 
 ## Logging Signals

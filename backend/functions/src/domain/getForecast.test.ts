@@ -44,6 +44,7 @@ const buildCacheEntry = (
 ): CacheReadResult<NOAAGridpointResponse> => ({
   data,
   cachedAtMs: 1_700_000_000_000,
+  expiresAtMs: null,
   ageMs: 1000,
   isStale: false,
   ...overrides,
@@ -79,6 +80,7 @@ describe("getForecastFromCache", () => {
     expect(result).not.toBeNull();
     expect(result?.cache).toEqual({
       cachedAtMs: 1_700_000_000_000,
+      expiresAtMs: null,
       ageMs: 5 * 60 * 60 * 1000,
       isStale: true,
     });

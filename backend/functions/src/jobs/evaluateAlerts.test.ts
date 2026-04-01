@@ -101,6 +101,7 @@ describe("evaluateAlerts", () => {
           forecast: [],
           cache: {
             cachedAtMs: Date.now(),
+            expiresAtMs: null,
             ageMs: 1000,
             isStale: false,
           },

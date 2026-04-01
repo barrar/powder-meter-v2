@@ -7,9 +7,9 @@ import { getForecastFromCache } from "./getForecast";
 
 export const refreshForecastCache = async (locationId: ForecastLocationId) => {
   const location = getForecastLocation(locationId);
-  const data = await fetchGridpointData(location);
+  const { data, expiresAtMs } = await fetchGridpointData(location);
   const cacheKey = buildForecastCacheKey(location);
-  await writeCache(cacheKey, data);
+  await writeCache(cacheKey, data, { expiresAtMs });
 
   const cachedForecast = await getForecastFromCache(location.id, { allowStale: true });
   if (!cachedForecast) {
@@ -22,5 +22,5 @@ export const refreshForecastCache = async (locationId: ForecastLocationId) => {
     forecast: cachedForecast.forecast,
   });
 
-  return { locationId: location.id };
+  return { locationId: location.id, expiresAtMs };
 };

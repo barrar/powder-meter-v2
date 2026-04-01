@@ -6,8 +6,8 @@ Server side for Powder Meter scheduled forecast refresh and alert delivery jobs.
 - Cloud Functions v2 (`functions/src`)
 - Firestore (`firestore.rules`, `firestore.indexes.json`)
 - Cloud Scheduler job (`evaluateAlerts`, every 3 hours)
-- Cloud Scheduler job (`refreshAllForecastCaches`, every 2 hours with 5-second spacing between NOAA requests)
-- Firebase Realtime Database cache for NOAA gridpoint data (4h TTL)
+- Cloud Scheduler job (`refreshAllForecastCaches`, every hour)
+- Firebase Realtime Database cache for NOAA gridpoint data (NOAA `Expires` header with 4h fallback TTL)
 - Firebase Realtime Database public forecast snapshots at `public/v1/forecastByLocation/*`
 - Firebase Hosting for Flutter web (`../flutter-app/build/web`)
 

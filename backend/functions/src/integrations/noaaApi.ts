@@ -4,7 +4,20 @@ import { ApiHttpError } from "../utils/httpErrors";
 
 const NOAA_USER_AGENT = process.env.NOAA_USER_AGENT ?? "(powdermeter.com, contact@powdermeter.com)";
 
-export const fetchGridpointData = async (location: ForecastLocation): Promise<NOAAGridpointResponse> => {
+export type NOAAGridpointFetchResult = {
+  data: NOAAGridpointResponse;
+  expiresAtMs: number | null;
+};
+
+const parseExpiresHeader = (expiresHeader: string | null): number | null => {
+  if (!expiresHeader) return null;
+
+  const parsed = Date.parse(expiresHeader);
+  if (Number.isNaN(parsed)) return null;
+  return parsed;
+};
+
+export const fetchGridpointData = async (location: ForecastLocation): Promise<NOAAGridpointFetchResult> => {
   const url = `https://api.weather.gov/gridpoints/${location.gridpoints.office}/${location.gridpoints.x},${location.gridpoints.y}`;
 
   let response: Response;
@@ -30,5 +43,8 @@ export const fetchGridpointData = async (location: ForecastLocation): Promise<NO
     });
   }
 
-  return (await response.json()) as NOAAGridpointResponse;
+  return {
+    data: (await response.json()) as NOAAGridpointResponse,
+    expiresAtMs: parseExpiresHeader(response.headers.get("expires")),
+  };
 };

@@ -32,6 +32,7 @@ describe("refreshForecastCache", () => {
       forecast: [],
       cache: {
         cachedAtMs: Date.now(),
+        expiresAtMs: null,
         ageMs: 0,
         isStale: false,
       },
@@ -46,7 +47,8 @@ describe("refreshForecastCache", () => {
         },
       },
     };
-    fetchGridpointDataMock.mockResolvedValueOnce(payload);
+    const expiresAtMs = Date.now() + 45 * 60 * 1000;
+    fetchGridpointDataMock.mockResolvedValueOnce({ data: payload, expiresAtMs });
 
     const result = await refreshForecastCache("bachelor");
 
@@ -55,7 +57,7 @@ describe("refreshForecastCache", () => {
       id: "bachelor",
       gridpoints: { office: "PDT", x: 23, y: 39 },
     });
-    expect(writeCacheMock).toHaveBeenCalledWith("weather-grid:PDT:23,39", payload);
+    expect(writeCacheMock).toHaveBeenCalledWith("weather-grid:PDT:23,39", payload, { expiresAtMs });
     expect(getForecastFromCacheMock).toHaveBeenCalledWith("bachelor", {
       allowStale: true,
     });
@@ -65,6 +67,6 @@ describe("refreshForecastCache", () => {
         forecast: [],
       }),
     );
-    expect(result).toEqual({ locationId: "bachelor" });
+    expect(result).toEqual({ locationId: "bachelor", expiresAtMs });
   });
 });

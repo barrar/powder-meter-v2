@@ -20,6 +20,7 @@ dayjs.extend(utc);
 
 type ForecastCacheMetadata = {
   cachedAtMs: number;
+  expiresAtMs: number | null;
   ageMs: number;
   isStale: boolean;
 };
@@ -131,6 +132,7 @@ const buildForecastPoints = (data: NOAAGridpointResponse): ForecastPoint[] => {
 
 const toForecastCacheMetadata = (entry: CacheReadResult<NOAAGridpointResponse>): ForecastCacheMetadata => ({
   cachedAtMs: entry.cachedAtMs,
+  expiresAtMs: entry.expiresAtMs,
   ageMs: entry.ageMs,
   isStale: entry.isStale,
 });
