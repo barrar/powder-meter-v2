@@ -159,10 +159,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
 }
 
 class _LocationSelectors extends ConsumerWidget {
-  const _LocationSelectors({
-    required this.payload,
-    this.onLocationSelected,
-  });
+  const _LocationSelectors({required this.payload, this.onLocationSelected});
 
   final LocationsPayload payload;
   final VoidCallback? onLocationSelected;
@@ -536,6 +533,7 @@ class _ForecastChart extends StatefulWidget {
 }
 
 class _ForecastChartState extends State<_ForecastChart> {
+  static const double _chartAnimationDurationMs = 300;
   ChartSeriesController<ForecastChartPoint, DateTime>? _interactionController;
 
   void _handleChartTap(ChartTouchInteractionArgs args) {
@@ -648,13 +646,28 @@ class _ForecastChartState extends State<_ForecastChart> {
           yAxisName: 'weatherAxis',
           xValueMapper: (point, _) => point.chartTime,
           yValueMapper: (point, _) => point.precipProbabilityChart ?? 0,
+          animationDuration: _chartAnimationDurationMs,
           pointColorMapper: (_, pointIndex) => AppColors.rain,
-          width: 0.95,
-          spacing: 0.08,
+          width: 0.7,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(5)),
           opacity: 0.8,
           onRendererCreated: (controller) {
             _interactionController = controller;
           },
+          onPointTap: (details) {
+            if (details.pointIndex != null) {
+              widget.onPointSelected(details.pointIndex!);
+            }
+          },
+        ),
+        ColumnSeries<ForecastChartPoint, DateTime>(
+          dataSource: widget.data,
+          xValueMapper: (point, _) => point.chartTime,
+          yValueMapper: (point, _) => point.snowChart,
+          animationDuration: _chartAnimationDurationMs,
+          width: 0.7,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(5)),
+          pointColorMapper: (point, pointIndex) => resolveSnowColor(point),
           onPointTap: (details) {
             if (details.pointIndex != null) {
               widget.onPointSelected(details.pointIndex!);
@@ -666,6 +679,7 @@ class _ForecastChartState extends State<_ForecastChart> {
           yAxisName: 'weatherAxis',
           xValueMapper: (point, _) => point.chartTime,
           yValueMapper: (point, _) => point.base.temperatureF ?? 0,
+          animationDuration: _chartAnimationDurationMs,
           color: AppColors.temperature,
           width: 2,
           onPointTap: (details) {
@@ -679,6 +693,7 @@ class _ForecastChartState extends State<_ForecastChart> {
           yAxisName: 'weatherAxis',
           xValueMapper: (point, _) => point.chartTime,
           yValueMapper: (point, _) => point.base.windMph ?? 0,
+          animationDuration: _chartAnimationDurationMs,
           color: AppColors.wind,
           width: 2,
           onPointTap: (details) {
@@ -692,21 +707,9 @@ class _ForecastChartState extends State<_ForecastChart> {
           yAxisName: 'weatherAxis',
           xValueMapper: (point, _) => point.chartTime,
           yValueMapper: (point, _) => (point.base.cloudCover ?? 0).toDouble(),
+          animationDuration: _chartAnimationDurationMs,
           color: AppColors.cloud,
           width: 2,
-          onPointTap: (details) {
-            if (details.pointIndex != null) {
-              widget.onPointSelected(details.pointIndex!);
-            }
-          },
-        ),
-        ColumnSeries<ForecastChartPoint, DateTime>(
-          dataSource: widget.data,
-          xValueMapper: (point, _) => point.chartTime,
-          yValueMapper: (point, _) => point.snowChart,
-          width: 0.95,
-          spacing: 0.08,
-          pointColorMapper: (point, pointIndex) => resolveSnowColor(point),
           onPointTap: (details) {
             if (details.pointIndex != null) {
               widget.onPointSelected(details.pointIndex!);
