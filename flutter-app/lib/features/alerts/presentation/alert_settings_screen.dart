@@ -17,6 +17,7 @@ class AlertSettingsScreen extends ConsumerWidget {
     final rulesAsync = ref.watch(alertRulesControllerProvider);
 
     return SafeArea(
+      bottom: false,
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
         child: Column(
@@ -258,12 +259,14 @@ class _RuleEditorCardState extends State<_RuleEditorCard> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
-                OutlinedButton.icon(
+                FilledButton.icon(
                   onPressed: () async {
                     final shouldDelete = await showDialog<bool>(
                       context: context,
                       builder: (dialogContext) {
                         return AlertDialog(
+                          backgroundColor: const Color.fromRGBO(20, 34, 61, 1),
+                          surfaceTintColor: Colors.transparent,
                           title: const Text('Delete Rule?'),
                           content: const Text(
                             'This removes the alert rule for this resort.',

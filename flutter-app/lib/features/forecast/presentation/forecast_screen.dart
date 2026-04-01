@@ -24,29 +24,28 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
       context: context,
       backgroundColor: AppColors.background,
       showDragHandle: true,
+      useSafeArea: true,
       builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                Text(
-                  'Forecast settings',
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-                ),
-                const SizedBox(height: 16),
-                _LocationSelectors(
-                  payload: payload,
-                  onLocationSelected: () {
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ],
-            ),
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                'Forecast settings',
+                style: Theme.of(
+                  context,
+                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              const SizedBox(height: 16),
+              _LocationSelectors(
+                payload: payload,
+                onLocationSelected: () {
+                  Navigator.of(context).pop();
+                },
+              ),
+            ],
           ),
         );
       },
@@ -68,6 +67,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
     final activePoint = activeIndex != null ? chartData[activeIndex] : null;
 
     return SafeArea(
+      bottom: false,
       child: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Column(
@@ -89,16 +89,19 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                               ?.copyWith(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      IconButton(
-                        onPressed: () => _openSettingsMenu(locations),
-                        icon: const Icon(Icons.settings),
-                        tooltip: 'Open forecast settings',
-                        alignment: Alignment.topRight,
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints(),
-                        style: IconButton.styleFrom(
-                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          visualDensity: VisualDensity.compact,
+                      Transform.translate(
+                        offset: const Offset(4, -4),
+                        child: FilledButton(
+                          style: FilledButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 14,
+                            ),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            visualDensity: VisualDensity.compact,
+                          ),
+                          onPressed: () => _openSettingsMenu(locations),
+                          child: const Text('Set Location'),
                         ),
                       ),
                     ],

@@ -17,6 +17,7 @@ class AlertInboxScreen extends ConsumerWidget {
     final inboxAsync = ref.watch(inboxProvider);
 
     return SafeArea(
+      bottom: false,
       child: RefreshIndicator(
         onRefresh: () async {
           ref.invalidate(inboxProvider);
@@ -111,49 +112,46 @@ class _InboxItemCard extends ConsumerWidget {
           showModalBottomSheet<void>(
             context: context,
             backgroundColor: const Color.fromRGBO(7, 15, 31, 1),
+            useSafeArea: true,
             builder: (context) {
-              return SafeArea(
-                child: Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Text(
-                        item.title,
-                        style: Theme.of(context).textTheme.titleLarge,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        item.body,
-                        style: Theme.of(context).textTheme.bodyMedium,
-                      ),
-                      const SizedBox(height: 12),
-                      ...item.resorts.map(
-                        (resort) => ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(resort.locationLabel),
-                          subtitle: Text(
-                            resort.days.map((day) => day.dayKey).join(', '),
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(color: AppColors.textSecondary),
-                          ),
-                          trailing: const Icon(Icons.chevron_right),
-                          onTap: () async {
-                            await ref
-                                .read(
-                                  selectedLocationControllerProvider.notifier,
-                                )
-                                .setLocation(resort.locationId);
-                            if (context.mounted) {
-                              context.pop();
-                              context.go('/forecast');
-                            }
-                          },
+              return Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      item.title,
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      item.body,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                    ),
+                    const SizedBox(height: 12),
+                    ...item.resorts.map(
+                      (resort) => ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: Text(resort.locationLabel),
+                        subtitle: Text(
+                          resort.days.map((day) => day.dayKey).join(', '),
+                          style: Theme.of(context).textTheme.bodySmall
+                              ?.copyWith(color: AppColors.textSecondary),
                         ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () async {
+                          await ref
+                              .read(selectedLocationControllerProvider.notifier)
+                              .setLocation(resort.locationId);
+                          if (context.mounted) {
+                            context.pop();
+                            context.go('/forecast');
+                          }
+                        },
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               );
             },
