@@ -92,7 +92,7 @@ class _RootScaffold extends StatelessWidget {
         },
         destinations: const <NavigationDestination>[
           NavigationDestination(icon: Icon(Icons.snowing), label: 'Forecast'),
-          NavigationDestination(icon: Icon(Icons.tune), label: 'Rules'),
+          NavigationDestination(icon: Icon(Icons.tune), label: 'Alerts'),
           NavigationDestination(
             icon: Icon(Icons.notifications),
             label: 'Inbox',

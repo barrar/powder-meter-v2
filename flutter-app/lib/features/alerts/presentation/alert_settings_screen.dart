@@ -68,6 +68,11 @@ class AlertSettingsScreen extends ConsumerWidget {
                                   .read(alertRulesControllerProvider.notifier)
                                   .saveRule(nextRule);
                             },
+                            onDelete: () async {
+                              await ref
+                                  .read(alertRulesControllerProvider.notifier)
+                                  .deleteRule(rule.id);
+                            },
                           ),
                         ),
                       ),
@@ -76,9 +81,9 @@ class AlertSettingsScreen extends ConsumerWidget {
                       onPressed: () async {
                         if (rules.length >= payload.maxRulesPerUser) {
                           ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
+                            SnackBar(
                               content: Text(
-                                'Maximum of 5 alert rules per user.',
+                                'Maximum of ${payload.maxRulesPerUser} alert rules per user.',
                               ),
                             ),
                           );
@@ -112,11 +117,13 @@ class _RuleEditorCard extends StatefulWidget {
     required this.rule,
     required this.locations,
     required this.onSave,
+    required this.onDelete,
   });
 
   final AlertRule rule;
   final List<ForecastLocation> locations;
   final Future<void> Function(AlertRule nextRule) onSave;
+  final Future<void> Function() onDelete;
 
   @override
   State<_RuleEditorCard> createState() => _RuleEditorCardState();
@@ -248,25 +255,79 @@ class _RuleEditorCardState extends State<_RuleEditorCard> {
           const SizedBox(height: 8),
           Align(
             alignment: Alignment.centerRight,
-            child: FilledButton(
-              onPressed: () async {
-                await widget.onSave(
-                  widget.rule.copyWith(
-                    locationId: _locationId,
-                    minSnowInches: _minSnowInches,
-                    maxRainProbability: _maxRainProbability,
-                    maxWindMph: _maxWindMph,
-                    lookaheadDays: _lookaheadDays,
-                    enabled: _enabled,
-                  ),
-                );
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: <Widget>[
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final shouldDelete = await showDialog<bool>(
+                      context: context,
+                      builder: (dialogContext) {
+                        return AlertDialog(
+                          title: const Text('Delete Rule?'),
+                          content: const Text(
+                            'This removes the alert rule for this resort.',
+                          ),
+                          actions: <Widget>[
+                            TextButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(false),
+                              child: const Text('Cancel'),
+                            ),
+                            FilledButton(
+                              onPressed: () =>
+                                  Navigator.of(dialogContext).pop(true),
+                              child: const Text('Delete'),
+                            ),
+                          ],
+                        );
+                      },
+                    );
 
-                if (!context.mounted) return;
-                ScaffoldMessenger.of(
-                  context,
-                ).showSnackBar(const SnackBar(content: Text('Rule saved.')));
-              },
-              child: const Text('Save Rule'),
+                    if (shouldDelete != true) {
+                      return;
+                    }
+
+                    try {
+                      await widget.onDelete();
+                    } catch (error) {
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(
+                        context,
+                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                      return;
+                    }
+
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Rule deleted.')),
+                    );
+                  },
+                  icon: const Icon(Icons.delete_outline),
+                  label: const Text('Delete'),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  onPressed: () async {
+                    await widget.onSave(
+                      widget.rule.copyWith(
+                        locationId: _locationId,
+                        minSnowInches: _minSnowInches,
+                        maxRainProbability: _maxRainProbability,
+                        maxWindMph: _maxWindMph,
+                        lookaheadDays: _lookaheadDays,
+                        enabled: _enabled,
+                      ),
+                    );
+
+                    if (!context.mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(content: Text('Rule saved.')),
+                    );
+                  },
+                  child: const Text('Save Rule'),
+                ),
+              ],
             ),
           ),
         ],

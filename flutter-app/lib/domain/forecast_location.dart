@@ -1,8 +1,5 @@
 class ForecastStateOption {
-  const ForecastStateOption({
-    required this.id,
-    required this.label,
-  });
+  const ForecastStateOption({required this.id, required this.label});
 
   final String id;
   final String label;
@@ -55,7 +52,9 @@ class ForecastLocation {
       id: json['id'] as String,
       state: json['state'] as String,
       label: json['label'] as String,
-      gridpoints: ForecastGridpoint.fromJson(json['gridpoints'] as Map<String, dynamic>),
+      gridpoints: ForecastGridpoint.fromJson(
+        json['gridpoints'] as Map<String, dynamic>,
+      ),
       timeZoneId: json['timeZoneId'] as String,
     );
   }
@@ -79,13 +78,20 @@ class LocationsPayload {
 
     return LocationsPayload(
       states: (json['states'] as List<dynamic>)
-          .map((item) => ForecastStateOption.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) =>
+                ForecastStateOption.fromJson(item as Map<String, dynamic>),
+          )
           .toList(growable: false),
       locations: (json['locations'] as List<dynamic>)
-          .map((item) => ForecastLocation.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => ForecastLocation.fromJson(item as Map<String, dynamic>),
+          )
           .toList(growable: false),
-      defaultRule: DefaultRule.fromJson(defaults['alertRule'] as Map<String, dynamic>? ?? const {}),
-      maxRulesPerUser: (defaults['maxRulesPerUser'] as num?)?.toInt() ?? 5,
+      defaultRule: DefaultRule.fromJson(
+        defaults['alertRule'] as Map<String, dynamic>? ?? const {},
+      ),
+      maxRulesPerUser: (defaults['maxRulesPerUser'] as num?)?.toInt() ?? 3,
     );
   }
 }
@@ -108,7 +114,8 @@ class DefaultRule {
   factory DefaultRule.fromJson(Map<String, dynamic> json) {
     return DefaultRule(
       minSnowInches: (json['minSnowInches'] as num?)?.toDouble() ?? 6,
-      maxRainProbability: (json['maxRainProbability'] as num?)?.toDouble() ?? 20,
+      maxRainProbability:
+          (json['maxRainProbability'] as num?)?.toDouble() ?? 20,
       maxWindMph: (json['maxWindMph'] as num?)?.toDouble() ?? 20,
       lookaheadDays: (json['lookaheadDays'] as num?)?.toInt() ?? 7,
       enabled: json['enabled'] as bool? ?? true,

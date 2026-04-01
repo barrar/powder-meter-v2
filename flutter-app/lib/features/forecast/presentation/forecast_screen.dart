@@ -19,9 +19,44 @@ class ForecastScreen extends ConsumerStatefulWidget {
 class _ForecastScreenState extends ConsumerState<ForecastScreen> {
   int? _activeIndex;
 
+  void _openSettingsMenu(LocationsPayload payload) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: AppColors.background,
+      showDragHandle: true,
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(
+                  'Forecast settings',
+                  style: Theme.of(
+                    context,
+                  ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                ),
+                const SizedBox(height: 16),
+                _LocationSelectors(
+                  payload: payload,
+                  onLocationSelected: () {
+                    Navigator.of(context).pop();
+                  },
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final locations = ref.watch(locationsProvider);
+    final selectedLocation = ref.watch(selectedLocationProvider);
     final chartData = ref.watch(chartDataProvider);
     final warningDetails = ref.watch(warningDetailsProvider);
     final bluebirdWindows = ref.watch(bluebirdWindowsProvider);
@@ -34,39 +69,45 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
 
     return SafeArea(
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
             PanelCard(
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    'Powder Meter',
-                    style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'A quick, visual snow-centric forecast',
-                    style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  _LocationSelectors(payload: locations),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            PanelCard(
-              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
+                  Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          selectedLocation.label,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      IconButton(
+                        onPressed: () => _openSettingsMenu(locations),
+                        icon: const Icon(Icons.settings),
+                        tooltip: 'Open forecast settings',
+                        alignment: Alignment.topRight,
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints(),
+                        style: IconButton.styleFrom(
+                          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          visualDensity: VisualDensity.compact,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 2),
+                  const Divider(color: Color.fromRGBO(255, 255, 255, 0.2)),
+                  const SizedBox(height: 2),
                   _ForecastLegend(point: activePoint),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 6),
                   if (forecastAsync.hasError)
                     Text(
                       forecastAsync.error.toString(),
@@ -82,11 +123,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                   else if (chartData.isEmpty)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 80),
-                      child: Center(child: Text('No forecast points yet.')),
+                      child: Center(child: Text('Loading...')),
                     )
                   else
                     SizedBox(
-                      height: 420,
+                      height: 340,
                       child: _ForecastChart(
                         data: chartData,
                         activeIndex: activeIndex,
@@ -100,13 +141,14 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: <Widget>[
                 _WarningsPanel(warnings: warningDetails),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
                 _BluebirdPanel(windows: bluebirdWindows),
+                const SizedBox(height: 8),
               ],
             ),
           ],
@@ -117,9 +159,13 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
 }
 
 class _LocationSelectors extends ConsumerWidget {
-  const _LocationSelectors({required this.payload});
+  const _LocationSelectors({
+    required this.payload,
+    this.onLocationSelected,
+  });
 
   final LocationsPayload payload;
+  final VoidCallback? onLocationSelected;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -174,6 +220,7 @@ class _LocationSelectors extends ConsumerWidget {
           ref
               .read(selectedLocationControllerProvider.notifier)
               .setLocation(value);
+          onLocationSelected?.call();
         },
       );
     }
@@ -380,9 +427,9 @@ class _ForecastLegend extends StatelessWidget {
           ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 10),
-        const Divider(color: Color.fromRGBO(255, 255, 255, 0.12)),
-        const SizedBox(height: 8),
+        const SizedBox(height: 2),
+        const Divider(color: Color.fromRGBO(255, 255, 255, 0.2)),
+        const SizedBox(height: 6),
         Wrap(
           spacing: 14,
           runSpacing: 8,

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../data/providers.dart';
 import '../../../domain/alert_rule.dart';
+import '../../../domain/forecast_location.dart';
 import '../../locations/state/location_state.dart';
 
 DateTime _asDateTime(dynamic value, {required DateTime fallback}) {
@@ -34,6 +35,33 @@ AlertRule _toAlertRule(
     createdAt: _asDateTime(data['createdAt'], fallback: fallback),
     updatedAt: _asDateTime(data['updatedAt'], fallback: fallback),
   );
+}
+
+String _nextAvailableLocationId({
+  required String selectedLocationId,
+  required List<ForecastLocation> locations,
+  required Set<String> usedLocationIds,
+}) {
+  if (locations.isEmpty) {
+    return selectedLocationId;
+  }
+
+  if (!usedLocationIds.contains(selectedLocationId)) {
+    return selectedLocationId;
+  }
+
+  final selectedIndex = locations.indexWhere(
+    (location) => location.id == selectedLocationId,
+  );
+  final startIndex = selectedIndex >= 0 ? selectedIndex : 0;
+  for (var offset = 1; offset <= locations.length; offset++) {
+    final candidate = locations[(startIndex + offset) % locations.length];
+    if (!usedLocationIds.contains(candidate.id)) {
+      return candidate.id;
+    }
+  }
+
+  return locations[startIndex].id;
 }
 
 class AlertRulesController extends AsyncNotifier<List<AlertRule>> {
@@ -120,6 +148,25 @@ class AlertRulesController extends AsyncNotifier<List<AlertRule>> {
     ]);
   }
 
+  Future<void> deleteRule(String ruleId) async {
+    final existing = state.value ?? const <AlertRule>[];
+    final next = existing
+        .where((item) => item.id != ruleId)
+        .toList(growable: false);
+
+    if (next.length == existing.length) {
+      return;
+    }
+
+    state = AsyncData(next);
+    try {
+      await _collection().doc(ruleId).delete();
+    } catch (error) {
+      state = AsyncData(existing);
+      rethrow;
+    }
+  }
+
   Future<void> refreshRules() async {
     state = const AsyncLoading();
     state = await AsyncValue.guard(() async {
@@ -136,13 +183,22 @@ final alertRulesControllerProvider =
 final newRuleTemplateProvider = Provider<AlertRule>((ref) {
   final payload = ref.watch(locationsProvider);
   final selected = ref.watch(selectedLocationProvider);
+  final existingRules =
+      ref.watch(alertRulesControllerProvider).asData?.value ??
+      const <AlertRule>[];
+  final usedLocationIds = existingRules.map((rule) => rule.locationId).toSet();
   final defaults = payload.defaultRule;
   final now = DateTime.now().toUtc();
   final id = 'rule_${DateTime.now().millisecondsSinceEpoch}';
+  final locationId = _nextAvailableLocationId(
+    selectedLocationId: selected.id,
+    locations: payload.locations,
+    usedLocationIds: usedLocationIds,
+  );
 
   return AlertRule(
     id: id,
-    locationId: selected.id,
+    locationId: locationId,
     minSnowInches: defaults.minSnowInches,
     maxRainProbability: defaults.maxRainProbability,
     maxWindMph: defaults.maxWindMph,

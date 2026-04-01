@@ -369,5 +369,5 @@ const LocationsPayload staticLocationsPayload = LocationsPayload(
     lookaheadDays: 7,
     enabled: true,
   ),
-  maxRulesPerUser: 5,
+  maxRulesPerUser: 3,
 );
