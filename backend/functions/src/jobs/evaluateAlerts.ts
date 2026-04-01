@@ -1,11 +1,9 @@
-import { DateTime } from "luxon";
-import { onSchedule } from "firebase-functions/v2/scheduler";
 import { logger } from "firebase-functions";
+import { onSchedule } from "firebase-functions/v2/scheduler";
+import { DateTime } from "luxon";
 import { getForecastLocation } from "../data/forecastLocations";
-import { getForecast } from "../domain/getForecast";
+import { getForecastFromCache } from "../domain/getForecast";
 import { evaluateRuleDays, type RuleMatchDay } from "../domain/ruleEvaluation";
-import type { ForecastPoint } from "../domain/forecastTypes";
-import { sendPush } from "../integrations/fcm";
 import {
   listActiveMobileDeviceTokens,
   listEnabledRules,
@@ -14,6 +12,7 @@ import {
   writeInboxItem,
   writeLedgerEntries,
 } from "../domain/userStore";
+import { sendPush } from "../integrations/fcm";
 
 const SIX_HOURS_MS = 6 * 60 * 60 * 1000;
 const DAILY_SEND_CAP = 2;
@@ -32,11 +31,19 @@ const dayKeyToWeekday = (dayKey: string, timezone: string) => {
   return day.isValid ? day.toFormat("ccc") : dayKey;
 };
 
-const summarizeBody = (resorts: Array<{ locationLabel: string; timezone: string; days: RuleMatchDay[] }>) =>
+const summarizeBody = (
+  resorts: Array<{
+    locationLabel: string;
+    timezone: string;
+    days: RuleMatchDay[];
+  }>,
+) =>
   resorts
     .slice(0, 3)
     .map((resort) => {
-      const dayLabels = resort.days.slice(0, 3).map((day) => dayKeyToWeekday(day.dayKey, resort.timezone));
+      const dayLabels = resort.days
+        .slice(0, 3)
+        .map((day) => dayKeyToWeekday(day.dayKey, resort.timezone));
       return `${resort.locationLabel}: ${dayLabels.join(", ")}`;
     })
     .join(" • ");
@@ -64,7 +71,11 @@ const canSendNow = async (uid: string, timezone: string, now: Date) => {
 const dedupeDays = async (candidate: CandidateMatch) => {
   const results = await Promise.all(
     candidate.days.map(async (day) => {
-      const alreadySent = await wasDayAlreadyNotified(candidate.uid, candidate.locationId, day.dayKey);
+      const alreadySent = await wasDayAlreadyNotified(
+        candidate.uid,
+        candidate.locationId,
+        day.dayKey,
+      );
       return { day, alreadySent };
     }),
   );
@@ -89,11 +100,15 @@ const buildAggregatedResorts = (matches: CandidateMatch[]) => {
     for (const day of match.days) {
       dayMap.set(day.dayKey, day);
     }
-    existing.days = [...dayMap.values()].sort((a, b) => a.dayKey.localeCompare(b.dayKey));
+    existing.days = [...dayMap.values()].sort((a, b) =>
+      a.dayKey.localeCompare(b.dayKey),
+    );
   }
 
   return [...byLocation.values()];
 };
+
+type CachedLocationForecast = Awaited<ReturnType<typeof getForecastFromCache>>;
 
 export const evaluateAlerts = onSchedule(
   {
@@ -101,7 +116,7 @@ export const evaluateAlerts = onSchedule(
     region: process.env.POWDER_METER_REGION ?? "us-central1",
     retryCount: 2,
     timeoutSeconds: 540,
-    memory: "1GiB",
+    memory: "512MiB",
   },
   async () => {
     const runStartedAt = Date.now();
@@ -110,16 +125,24 @@ export const evaluateAlerts = onSchedule(
     const enabledRules = await listEnabledRules();
     logger.info("Alert job started", { enabledRules: enabledRules.length });
 
-    const locationForecastMap = new Map<string, Promise<ForecastPoint[]>>();
+    const locationForecastMap = new Map<
+      string,
+      Promise<CachedLocationForecast>
+    >();
 
     for (const context of enabledRules) {
       if (!locationForecastMap.has(context.rule.locationId)) {
-        locationForecastMap.set(context.rule.locationId, getForecast(context.rule.locationId));
+        locationForecastMap.set(
+          context.rule.locationId,
+          getForecastFromCache(context.rule.locationId, { allowStale: true }),
+        );
       }
     }
 
     const candidatesByUser = new Map<string, CandidateMatch[]>();
     let evaluatedRules = 0;
+    let skippedForMissingCache = 0;
+    const missingCacheLocations = new Set<string>();
 
     for (const context of enabledRules) {
       evaluatedRules += 1;
@@ -127,8 +150,23 @@ export const evaluateAlerts = onSchedule(
       const forecastPromise = locationForecastMap.get(location.id);
       if (!forecastPromise) continue;
 
-      const forecast = await forecastPromise;
-      const matchedDays = evaluateRuleDays(forecast, location.timeZoneId, context.rule);
+      const cachedForecast = await forecastPromise;
+      if (!cachedForecast) {
+        skippedForMissingCache += 1;
+        if (!missingCacheLocations.has(location.id)) {
+          missingCacheLocations.add(location.id);
+          logger.warn("Alert location skipped due to missing forecast cache", {
+            locationId: location.id,
+          });
+        }
+        continue;
+      }
+
+      const matchedDays = evaluateRuleDays(
+        cachedForecast.forecast,
+        location.timeZoneId,
+        context.rule,
+      );
 
       if (!matchedDays.length) continue;
 
@@ -218,7 +256,10 @@ export const evaluateAlerts = onSchedule(
       logger.info("Alert sent", {
         uid,
         resorts: aggregatedResorts.length,
-        matchingDays: matches.reduce((count, match) => count + match.days.length, 0),
+        matchingDays: matches.reduce(
+          (count, match) => count + match.days.length,
+          0,
+        ),
         pushSuccessCount: sendResult.successCount,
         pushFailureCount: sendResult.failureCount,
       });
@@ -230,6 +271,8 @@ export const evaluateAlerts = onSchedule(
       candidateUsers: candidatesByUser.size,
       sentCount,
       skippedForRateLimit,
+      skippedForMissingCache,
+      missingCacheLocations: [...missingCacheLocations],
       dedupedDayCount,
     });
   },

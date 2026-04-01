@@ -2,63 +2,74 @@ import 'package:collection/collection.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../../../data/providers.dart';
+import '../../../data/static_locations.dart';
 import '../../../domain/forecast_location.dart';
 
 const _selectedLocationPrefKey = 'selected_location_id';
 
-final locationsProvider = FutureProvider<LocationsPayload>((ref) async {
-  final api = ref.watch(apiClientProvider);
-  return api.getLocations();
+final sharedPreferencesProvider = Provider<SharedPreferences>((ref) {
+  throw UnimplementedError(
+    'sharedPreferencesProvider must be overridden in ProviderScope.',
+  );
 });
 
-class SelectedLocationController extends AsyncNotifier<String?> {
+final locationsProvider = Provider<LocationsPayload>((ref) {
+  return staticLocationsPayload;
+});
+
+class SelectedLocationController extends Notifier<String> {
   @override
-  Future<String?> build() async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getString(_selectedLocationPrefKey);
+  String build() {
+    final prefs = ref.watch(sharedPreferencesProvider);
+    final payload = ref.watch(locationsProvider);
+    final storedLocationId = prefs.getString(_selectedLocationPrefKey);
+    final locationIds = payload.locations
+        .map((location) => location.id)
+        .toSet();
+    if (storedLocationId != null && locationIds.contains(storedLocationId)) {
+      return storedLocationId;
+    }
+
+    return defaultLocationId;
   }
 
   Future<void> setLocation(String locationId) async {
-    final prefs = await SharedPreferences.getInstance();
+    final prefs = ref.read(sharedPreferencesProvider);
     await prefs.setString(_selectedLocationPrefKey, locationId);
-    state = AsyncData(locationId);
+    state = locationId;
   }
 }
 
 final selectedLocationControllerProvider =
-    AsyncNotifierProvider<SelectedLocationController, String?>(SelectedLocationController.new);
+    NotifierProvider<SelectedLocationController, String>(
+      SelectedLocationController.new,
+    );
 
-final selectedLocationProvider = Provider<ForecastLocation?>((ref) {
-  final locations = ref.watch(locationsProvider).valueOrNull?.locations;
-  if (locations == null || locations.isEmpty) {
-    return null;
-  }
-
-  final storedLocationId = ref.watch(selectedLocationControllerProvider).valueOrNull;
-  if (storedLocationId == null) {
-    return locations.first;
-  }
-
-  return locations.where((location) => location.id == storedLocationId).firstOrNull ?? locations.first;
+final selectedLocationProvider = Provider<ForecastLocation>((ref) {
+  final locations = ref.watch(locationsProvider).locations;
+  final storedLocationId = ref.watch(selectedLocationControllerProvider);
+  return locations
+          .where((location) => location.id == storedLocationId)
+          .firstOrNull ??
+      locations.first;
 });
 
-final selectedStateProvider = Provider<ForecastStateOption?>((ref) {
-  final payload = ref.watch(locationsProvider).valueOrNull;
+final selectedStateProvider = Provider<ForecastStateOption>((ref) {
+  final payload = ref.watch(locationsProvider);
   final selectedLocation = ref.watch(selectedLocationProvider);
-  if (payload == null || selectedLocation == null) {
-    return null;
-  }
-  return payload.states.where((state) => state.id == selectedLocation.state).firstOrNull;
+  return payload.states
+          .where((state) => state.id == selectedLocation.state)
+          .firstOrNull ??
+      payload.states.first;
 });
 
-final locationsForSelectedStateProvider = Provider<List<ForecastLocation>>((ref) {
-  final payload = ref.watch(locationsProvider).valueOrNull;
+final locationsForSelectedStateProvider = Provider<List<ForecastLocation>>((
+  ref,
+) {
+  final payload = ref.watch(locationsProvider);
   final selectedState = ref.watch(selectedStateProvider);
 
-  if (payload == null || selectedState == null) {
-    return const <ForecastLocation>[];
-  }
-
-  return payload.locations.where((location) => location.state == selectedState.id).toList(growable: false);
+  return payload.locations
+      .where((location) => location.state == selectedState.id)
+      .toList(growable: false);
 });

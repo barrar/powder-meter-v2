@@ -1,57 +1,36 @@
-# Powder Meter Backend API (v1)
+# Powder Meter Client Data Contracts
 
-Base URL (prod): `https://<region>-<project>.cloudfunctions.net/api`
+The app no longer uses custom HTTP API endpoints for forecast, alert rules, inbox, or devices.
+Clients authenticate with Firebase Auth (anonymous auth enabled) and read/write Firebase data directly.
 
-All `/v1/*` routes require:
-- `Authorization: Bearer <Firebase ID token>`
-- `X-Firebase-AppCheck: <token>` (when `REQUIRE_APP_CHECK=true`, default)
+## Firestore Contract
 
-## Error Envelope
+Path:
+- `users/{uid}/alertRules/{ruleId}` (client read/write)
+- `users/{uid}/devices/{deviceId}` (client read/write)
+- `users/{uid}/alertInbox/{inboxId}` (client read-only)
+- `users/{uid}/notificationLedger/{entryId}` (client read-only)
 
-```json
-{
-  "error": {
-    "code": "INVALID_ARGUMENT",
-    "message": "Invalid request body.",
-    "details": {}
-  }
-}
-```
+Notes:
+- `alertInbox` and `notificationLedger` are write-protected for clients; scheduled backend jobs write these.
+- Firestore access is scoped to `request.auth.uid == uid`.
 
-## Routes
+## Realtime Database Contract
 
-### `GET /health`
-Health check (no auth).
+Flutter clients read forecast snapshots from RTDB.
 
-### `GET /v1/locations`
-Returns state + resort catalog plus default alert profile.
+Path:
+- `/public/v1/forecastByLocation/{locationId}`
 
-### `GET /v1/forecast?locationId=<id>`
-Returns normalized NOAA forecast windows matching web app semantics.
+Auth:
+- `.read` allowed for authenticated users (`auth != null`)
+- client writes denied
 
-### `GET /v1/alert-rules`
-Returns current user alert rules.
-
-### `PUT /v1/alert-rules/:ruleId`
-Upserts a rule.
-
-Body:
+Payload:
 ```json
 {
   "locationId": "bachelor",
-  "minSnowInches": 6,
-  "maxRainProbability": 20,
-  "maxWindMph": 20,
-  "lookaheadDays": 7,
-  "enabled": true
+  "generatedAt": "2026-03-31T20:10:00.000Z",
+  "forecast": []
 }
 ```
-
-### `GET /v1/alerts/inbox?cursor=<iso>&limit=25`
-Returns paginated alert inbox entries.
-
-### `POST /v1/devices/register`
-Registers an iOS/Android FCM token.
-
-### `POST /v1/devices/unregister`
-Disables a device by `deviceId` or `fcmToken`.

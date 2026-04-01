@@ -3,19 +3,20 @@
 Cross-platform client for Powder Meter on iOS, Android, macOS, and web.
 
 ## Stack
-- Flutter + Riverpod + Dio
+- Flutter + Riverpod
 - Firebase Auth (anonymous)
+- Cloud Firestore (alert rules, inbox, devices)
+- Firebase Realtime Database (forecast snapshots)
 - Firebase Analytics
 - Firebase Messaging (iOS/Android)
 - Firebase App Check
-- Backend API from `../backend`
 
 ## Structure
 - `lib/app` app shell, routes, and theme
 - `lib/features/forecast` forecast UI and chart logic
 - `lib/features/alerts` alert rule editor + inbox
 - `lib/features/locations` state/resort selection state
-- `lib/data` API client and providers
+- `lib/data` Firebase providers + static locations payload
 - `lib/domain` DTOs and entities
 - `lib/services` Firebase bootstrap + notifications
 
@@ -26,16 +27,6 @@ flutter pub get
 cp config/firebase.env.example config/firebase.dev.env
 # Fill config/firebase.dev.env with real values.
 flutter run -d macos --dart-define-from-file=config/firebase.dev.env
-```
-
-Default API endpoint is deployed backend:
-`https://us-central1-powder-meter-84ac5.cloudfunctions.net/api`
-
-To use local Firebase emulators instead, override:
-```bash
-flutter run -d macos \
-  --dart-define-from-file=config/firebase.dev.env \
-  --dart-define=POWDER_METER_API_BASE_URL=http://127.0.0.1:5001/powder-meter-84ac5/us-central1/api
 ```
 
 ## Required Dart Defines
@@ -84,8 +75,6 @@ flutter run -d chrome \
 ## Notes
 - Push registration runs only on iOS/Android.
 - macOS/web use in-app inbox for alerts.
-- API requests include `X-Firebase-AppCheck` when a token is available.
-- Backend App Check enforcement is enabled by default (`REQUIRE_APP_CHECK=true`).
 - `FIREBASE_APPCHECK_WEB_PROVIDER` supports `enterprise` (default) and `v3`.
 - Android production builds default to the Play Integrity App Check provider.
 - Apple production builds default to App Attest with Device Check fallback.

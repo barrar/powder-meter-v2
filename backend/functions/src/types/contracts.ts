@@ -1,5 +1,4 @@
-import type { ForecastLocation, ForecastStateOption } from "../data/forecastLocations";
-import type { ForecastPoint } from "../domain/forecastTypes";
+import type { ForecastLocation } from "../data/forecastLocations";
 
 export type ApiErrorCode =
   | "UNAUTHENTICATED"
@@ -15,17 +14,6 @@ export type ApiError = {
     message: string;
     details?: unknown;
   };
-};
-
-export type LocationsResponse = {
-  states: ForecastStateOption[];
-  locations: ForecastLocation[];
-};
-
-export type ForecastResponse = {
-  location: ForecastLocation;
-  generatedAt: string;
-  forecast: ForecastPoint[];
 };
 
 export type AlertRule = {

@@ -1,20 +1,8 @@
 import type { ForecastLocation } from "../data/forecastLocations";
-import type { NOAAValue } from "../domain/forecastTypes";
+import type { NOAAGridpointResponse } from "../domain/noaaGridpointTypes";
 import { ApiHttpError } from "../utils/httpErrors";
 
 const NOAA_USER_AGENT = process.env.NOAA_USER_AGENT ?? "(powdermeter.com, contact@powdermeter.com)";
-
-export type NOAAGridpointResponse = {
-  properties?: {
-    snowfallAmount?: { values?: NOAAValue[] };
-    quantitativePrecipitation?: { values?: NOAAValue[] };
-    probabilityOfPrecipitation?: { values?: NOAAValue[] };
-    temperature?: { values?: NOAAValue[] };
-    windSpeed?: { values?: NOAAValue[] };
-    windGust?: { values?: NOAAValue[] };
-    skyCover?: { values?: NOAAValue[] };
-  };
-};
 
 export const fetchGridpointData = async (location: ForecastLocation): Promise<NOAAGridpointResponse> => {
   const url = `https://api.weather.gov/gridpoints/${location.gridpoints.office}/${location.gridpoints.x},${location.gridpoints.y}`;

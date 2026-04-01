@@ -39,16 +39,7 @@ Future<void> initializeFirebase() async {
     await _activateAppCheckIfConfigured();
   }
 
-  final auth = FirebaseAuth.instance;
-  if (auth.currentUser == null) {
-    try {
-      await auth.signInAnonymously();
-    } catch (error) {
-      if (kDebugMode) {
-        debugPrint('Anonymous auth is not configured yet: $error');
-      }
-    }
-  }
+  await _ensureAnonymousAuth();
 }
 
 Future<void> _activateAppCheckIfConfigured() async {
@@ -88,8 +79,34 @@ Future<void> _activateAppCheckIfConfigured() async {
     await FirebaseAppCheck.instance.setTokenAutoRefreshEnabled(true);
   } catch (error) {
     if (kDebugMode) {
-      debugPrint('Firebase App Check activation failed: $error');
+      debugPrint(
+        'Firebase App Check activation failed: $error. '
+        'If App Check enforcement is enabled, Firebase reads can return '
+        'permission denied until a valid token is available.',
+      );
     }
+  }
+}
+
+Future<void> _ensureAnonymousAuth() async {
+  final auth = FirebaseAuth.instance;
+  var user = auth.currentUser;
+
+  if (user != null && !user.isAnonymous) {
+    await auth.signOut();
+    user = null;
+  }
+
+  if (user == null) {
+    await auth.signInAnonymously();
+    return;
+  }
+
+  try {
+    await user.getIdToken(true);
+  } on FirebaseAuthException {
+    await auth.signOut();
+    await auth.signInAnonymously();
   }
 }
 

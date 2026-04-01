@@ -1,6 +1,9 @@
 import dayjs from "dayjs";
 import utc from "dayjs/plugin/utc";
+import type { ForecastLocation } from "../data/forecastLocations";
 import { getForecastLocation } from "../data/forecastLocations";
+import { readCache, type CacheReadResult } from "../integrations/rtdbCache";
+import { buildForecastCacheKey } from "./forecastCacheKey";
 import {
   cToF,
   fillNearest,
@@ -10,38 +13,25 @@ import {
   parseInterval,
   parseNumber,
 } from "./forecastUtils";
+import type { NOAAGridpointResponse } from "./noaaGridpointTypes";
 import type { ForecastPoint } from "./forecastTypes";
-import { fetchGridpointData, type NOAAGridpointResponse } from "../integrations/noaaApi";
-import { readCache, writeCache } from "../integrations/rtdbCache";
 
 dayjs.extend(utc);
 
-const buildCacheKey = (office: string, x: number, y: number) => `weather-grid:${office}:${x},${y}`;
-
-const readOrFetchGridpointData = async (locationId?: string, forceRefresh = false) => {
-  const location = getForecastLocation(locationId);
-  const cacheKey = buildCacheKey(location.gridpoints.office, location.gridpoints.x, location.gridpoints.y);
-
-  if (!forceRefresh) {
-    const cachedData = await readCache<NOAAGridpointResponse>(cacheKey);
-    if (cachedData) {
-      return { data: cachedData, cacheHit: true, location };
-    }
-  }
-
-  const fetchedData = await fetchGridpointData(location);
-  await writeCache(cacheKey, fetchedData);
-  return { data: fetchedData, cacheHit: false, location };
+type ForecastCacheMetadata = {
+  cachedAtMs: number;
+  ageMs: number;
+  isStale: boolean;
 };
 
-export const refreshForecastCache = async (locationId?: string) => {
-  await readOrFetchGridpointData(locationId, true);
+export type CachedForecastResult = {
+  location: ForecastLocation;
+  forecast: ForecastPoint[];
+  cache: ForecastCacheMetadata;
 };
 
-export const getForecast = async (locationId?: string): Promise<ForecastPoint[]> => {
+const buildForecastPoints = (data: NOAAGridpointResponse): ForecastPoint[] => {
   const nowUtc = dayjs.utc();
-
-  const { data } = await readOrFetchGridpointData(locationId);
   const properties = data?.properties ?? {};
   const snowfall = properties.snowfallAmount?.values ?? [];
   const quantitativePrecip = properties.quantitativePrecipitation?.values ?? [];
@@ -137,4 +127,29 @@ export const getForecast = async (locationId?: string): Promise<ForecastPoint[]>
     })
     .filter((point) => dayjs.utc(point.endTime).isAfter(nowUtc))
     .slice(0, 22);
+};
+
+const toForecastCacheMetadata = (entry: CacheReadResult<NOAAGridpointResponse>): ForecastCacheMetadata => ({
+  cachedAtMs: entry.cachedAtMs,
+  ageMs: entry.ageMs,
+  isStale: entry.isStale,
+});
+
+export const getForecastFromCache = async (
+  locationId?: string,
+  options: { allowStale?: boolean } = {},
+): Promise<CachedForecastResult | null> => {
+  const location = getForecastLocation(locationId);
+  const cacheKey = buildForecastCacheKey(location);
+  const cached = await readCache<NOAAGridpointResponse>(cacheKey, {
+    allowStale: options.allowStale,
+  });
+
+  if (!cached) return null;
+
+  return {
+    location,
+    forecast: buildForecastPoints(cached.data),
+    cache: toForecastCacheMetadata(cached),
+  };
 };

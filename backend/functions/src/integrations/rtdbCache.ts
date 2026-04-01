@@ -1,16 +1,38 @@
 import { getAdminRtdb } from "../utils/firebase";
+import type { ForecastPoint } from "../domain/forecastTypes";
 
-const CACHE_TTL_SECONDS = 4 * 60 * 60;
+const DEFAULT_CACHE_TTL_SECONDS = 4 * 60 * 60;
 const CACHE_COLLECTION = "system/noaaCache/entries";
+const PUBLIC_FORECAST_COLLECTION = "public/v1/forecastByLocation";
 
 type CachedPayload = {
   data: unknown;
   cachedAtMs: number;
 };
 
+type PublicForecastPayload = {
+  locationId: string;
+  generatedAt: string;
+  forecast: ForecastPoint[];
+};
+
+export type CacheReadOptions = {
+  allowStale?: boolean;
+  maxAgeSeconds?: number;
+};
+
+export type CacheReadResult<T> = {
+  data: T;
+  cachedAtMs: number;
+  ageMs: number;
+  isStale: boolean;
+};
+
 const toDocId = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_");
 
-export const readCache = async <T>(key: string): Promise<T | null> => {
+export const readCache = async <T>(key: string, options: CacheReadOptions = {}): Promise<CacheReadResult<T> | null> => {
+  const { allowStale = false, maxAgeSeconds = DEFAULT_CACHE_TTL_SECONDS } = options;
+
   try {
     const docId = toDocId(key);
     const snapshot = await getAdminRtdb().ref(`${CACHE_COLLECTION}/${docId}`).get();
@@ -19,10 +41,16 @@ export const readCache = async <T>(key: string): Promise<T | null> => {
     const parsed = snapshot.val() as CachedPayload | null;
     if (!parsed || parsed.cachedAtMs == null) return null;
 
-    const ageSeconds = (Date.now() - parsed.cachedAtMs) / 1000;
-    if (ageSeconds >= CACHE_TTL_SECONDS) return null;
+    const ageMs = Date.now() - parsed.cachedAtMs;
+    const isStale = ageMs >= maxAgeSeconds * 1000;
+    if (isStale && !allowStale) return null;
 
-    return parsed.data as T;
+    return {
+      data: parsed.data as T,
+      cachedAtMs: parsed.cachedAtMs,
+      ageMs,
+      isStale,
+    };
   } catch (error) {
     console.warn("RTDB cache read failed", { key, error });
     return null;
@@ -40,4 +68,8 @@ export const writeCache = async (key: string, data: unknown) => {
   } catch (error) {
     console.warn("RTDB cache write failed", { key, error });
   }
+};
+
+export const writePublicForecastSnapshot = async (payload: PublicForecastPayload) => {
+  await getAdminRtdb().ref(`${PUBLIC_FORECAST_COLLECTION}/${payload.locationId}`).set(payload);
 };

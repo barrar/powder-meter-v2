@@ -1,13 +1,14 @@
 # Powder Meter Backend (Firebase + GCP)
 
-Server side for Powder Meter alerts and forecast API.
+Server side for Powder Meter scheduled forecast refresh and alert delivery jobs.
 
 ## Components
 - Cloud Functions v2 (`functions/src`)
 - Firestore (`firestore.rules`, `firestore.indexes.json`)
 - Cloud Scheduler job (`evaluateAlerts`, every 3 hours)
-- Cloud Scheduler job (`refreshMtBachelorForecastCache`, every 4 hours)
+- Cloud Scheduler job (`refreshAllForecastCaches`, every 2 hours with 5-second spacing between NOAA requests)
 - Firebase Realtime Database cache for NOAA gridpoint data (4h TTL)
+- Firebase Realtime Database public forecast snapshots at `public/v1/forecastByLocation/*`
 - Firebase Hosting for Flutter web (`../flutter-app/build/web`)
 
 ## Setup
@@ -36,7 +37,6 @@ firebase deploy --only hosting --project powder-meter-84ac5 --config firebase.ho
 - `POWDER_METER_REGION` (default `us-central1`)
 - `NOAA_USER_AGENT`
 - `POWDER_METER_DATABASE_URL` (required for RTDB cache usage)
-- `REQUIRE_APP_CHECK=true|false` (defaults to `true`)
 
 See:
 - `docs/API_CONTRACT.md`

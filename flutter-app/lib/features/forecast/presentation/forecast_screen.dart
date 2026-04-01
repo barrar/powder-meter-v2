@@ -21,7 +21,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final locationsAsync = ref.watch(locationsProvider);
+    final locations = ref.watch(locationsProvider);
     final chartData = ref.watch(chartDataProvider);
     final warningDetails = ref.watch(warningDetailsProvider);
     final bluebirdWindows = ref.watch(bluebirdWindowsProvider);
@@ -56,16 +56,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  locationsAsync.when(
-                    data: (payload) => _LocationSelectors(payload: payload),
-                    loading: () => const LinearProgressIndicator(minHeight: 2),
-                    error: (error, stack) => Text(
-                      error.toString(),
-                      style: Theme.of(
-                        context,
-                      ).textTheme.bodyMedium?.copyWith(color: AppColors.rain),
-                    ),
-                  ),
+                  _LocationSelectors(payload: locations),
                 ],
               ),
             ),
@@ -132,8 +123,7 @@ class _LocationSelectors extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final selectedLocation =
-        ref.watch(selectedLocationProvider) ?? payload.locations.first;
+    final selectedLocation = ref.watch(selectedLocationProvider);
     final selectedState = payload.states
         .where((state) => state.id == selectedLocation.state)
         .first;

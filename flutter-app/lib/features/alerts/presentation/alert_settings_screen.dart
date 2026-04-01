@@ -13,7 +13,7 @@ class AlertSettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final locationsAsync = ref.watch(locationsProvider);
+    final payload = ref.watch(locationsProvider);
     final rulesAsync = ref.watch(alertRulesControllerProvider);
 
     return SafeArea(
@@ -43,74 +43,55 @@ class AlertSettingsScreen extends ConsumerWidget {
               ),
             ),
             const SizedBox(height: 16),
-            locationsAsync.when(
-              data: (payload) {
+            rulesAsync.when(
+              data: (rules) {
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: <Widget>[
-                    rulesAsync.when(
-                      data: (rules) {
-                        return Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: <Widget>[
-                            if (rules.isEmpty)
-                              PanelCard(
-                                child: Text(
-                                  'No rules yet. Add your first resort alert rule.',
-                                  style: Theme.of(context).textTheme.bodyMedium,
-                                ),
-                              )
-                            else
-                              ...rules.map(
-                                (rule) => Padding(
-                                  padding: const EdgeInsets.only(bottom: 12),
-                                  child: _RuleEditorCard(
-                                    key: ValueKey(rule.id),
-                                    rule: rule,
-                                    locations: payload.locations,
-                                    onSave: (nextRule) async {
-                                      await ref
-                                          .read(
-                                            alertRulesControllerProvider
-                                                .notifier,
-                                          )
-                                          .saveRule(nextRule);
-                                    },
-                                  ),
-                                ),
+                    if (rules.isEmpty)
+                      PanelCard(
+                        child: Text(
+                          'No rules yet. Add your first resort alert rule.',
+                          style: Theme.of(context).textTheme.bodyMedium,
+                        ),
+                      )
+                    else
+                      ...rules.map(
+                        (rule) => Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: _RuleEditorCard(
+                            key: ValueKey(rule.id),
+                            rule: rule,
+                            locations: payload.locations,
+                            onSave: (nextRule) async {
+                              await ref
+                                  .read(alertRulesControllerProvider.notifier)
+                                  .saveRule(nextRule);
+                            },
+                          ),
+                        ),
+                      ),
+                    const SizedBox(height: 8),
+                    FilledButton.icon(
+                      onPressed: () async {
+                        if (rules.length >= payload.maxRulesPerUser) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'Maximum of 5 alert rules per user.',
                               ),
-                            const SizedBox(height: 8),
-                            FilledButton.icon(
-                              onPressed: () async {
-                                if (rules.length >= payload.maxRulesPerUser) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text(
-                                        'Maximum of 5 alert rules per user.',
-                                      ),
-                                    ),
-                                  );
-                                  return;
-                                }
-
-                                final template = ref.read(
-                                  newRuleTemplateProvider,
-                                );
-                                if (template == null) return;
-                                await ref
-                                    .read(alertRulesControllerProvider.notifier)
-                                    .saveRule(template);
-                              },
-                              icon: const Icon(Icons.add),
-                              label: const Text('Add Rule'),
                             ),
-                          ],
-                        );
+                          );
+                          return;
+                        }
+
+                        final template = ref.read(newRuleTemplateProvider);
+                        await ref
+                            .read(alertRulesControllerProvider.notifier)
+                            .saveRule(template);
                       },
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (error, stack) =>
-                          PanelCard(child: Text(error.toString())),
+                      icon: const Icon(Icons.add),
+                      label: const Text('Add Rule'),
                     ),
                   ],
                 );

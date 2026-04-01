@@ -1,9 +1,8 @@
-import 'package:dio/dio.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:firebase_database/firebase_database.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import 'api_client.dart';
 
 final firebaseAuthProvider = Provider<FirebaseAuth>(
   (ref) => FirebaseAuth.instance,
@@ -11,23 +10,21 @@ final firebaseAuthProvider = Provider<FirebaseAuth>(
 final firebaseAnalyticsProvider = Provider<FirebaseAnalytics>(
   (ref) => FirebaseAnalytics.instance,
 );
-
-final dioProvider = Provider<Dio>((ref) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: PowderMeterApiClient.defaultBaseUrl,
-      connectTimeout: const Duration(seconds: 15),
-      receiveTimeout: const Duration(seconds: 15),
-      sendTimeout: const Duration(seconds: 15),
-      headers: <String, String>{'Content-Type': 'application/json'},
-    ),
-  );
-
-  return dio;
+final firebaseDatabaseProvider = Provider<FirebaseDatabase>(
+  (ref) => FirebaseDatabase.instance,
+);
+final firebaseFirestoreProvider = Provider<FirebaseFirestore>(
+  (ref) => FirebaseFirestore.instance,
+);
+final currentUserProvider = Provider<User>((ref) {
+  final user = ref.watch(firebaseAuthProvider).currentUser;
+  if (user == null) {
+    throw StateError(
+      'No signed-in Firebase user. Anonymous Auth must complete before data access.',
+    );
+  }
+  return user;
 });
-
-final apiClientProvider = Provider<PowderMeterApiClient>((ref) {
-  final dio = ref.watch(dioProvider);
-  final auth = ref.watch(firebaseAuthProvider);
-  return PowderMeterApiClient(dio: dio, auth: auth);
+final currentUidProvider = Provider<String>((ref) {
+  return ref.watch(currentUserProvider).uid;
 });
