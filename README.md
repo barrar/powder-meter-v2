@@ -13,13 +13,13 @@ cross-platform Flutter app backed by Firebase services.
 
 ## Screenshots
 
-### Forecast Chart
+| Forecast | Alert Rules |
+| --- | --- |
+| <img src="screenshot_forecast.png" alt="Powder Meter forecast screen" width="420"> | <img src="screenshot_rules.png" alt="Powder Meter alert rules screen" width="420"> |
 
-![Forecast chart screenshot](chart.png)
+## Get the App
 
-### Alert Rules
-
-![Alert rules screenshot](rules.png)
+[Download Powder Meter on Google Play](https://play.google.com/store/apps/details?id=com.nobrakes.android.powdermeter)
 
 ## Repository Layout
 
@@ -57,9 +57,10 @@ firebase emulators:start
 
 ```bash
 cd flutter-app
+cp config/firebase.env.example config/firebase.dev.env
+# Fill config/firebase.dev.env with values from your Firebase project.
 flutter pub get
-flutter run -d macos \
-  --dart-define=POWDER_METER_API_BASE_URL=http://127.0.0.1:5001/powder-meter-84ac5/us-central1/api
+flutter run -d macos --dart-define-from-file=config/firebase.dev.env
 ```
 
 ## Backend Notes
@@ -80,8 +81,8 @@ firebase deploy --only functions,firestore
 
 ## Flutter Notes
 
-If `POWDER_METER_API_BASE_URL` is not provided, the app uses the deployed API:
-`https://us-central1-powder-meter-84ac5.cloudfunctions.net/api`
+Provide Firebase client configuration through `config/firebase.dev.env` for local runs
+or through your CI secret injection for release builds.
 
 ## Additional Documentation
 

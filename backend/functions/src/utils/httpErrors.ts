@@ -1,4 +1,10 @@
-import type { ApiErrorCode } from "../types/contracts";
+export type ApiErrorCode =
+  | "UNAUTHENTICATED"
+  | "FORBIDDEN"
+  | "INVALID_ARGUMENT"
+  | "NOT_FOUND"
+  | "FAILED_PRECONDITION"
+  | "INTERNAL";
 
 export class ApiHttpError extends Error {
   readonly status: number;
@@ -12,13 +18,3 @@ export class ApiHttpError extends Error {
     this.details = details;
   }
 }
-
-export const asApiHttpError = (error: unknown): ApiHttpError => {
-  if (error instanceof ApiHttpError) return error;
-
-  if (error instanceof Error) {
-    return new ApiHttpError(500, "INTERNAL", error.message);
-  }
-
-  return new ApiHttpError(500, "INTERNAL", "Unexpected server error");
-};

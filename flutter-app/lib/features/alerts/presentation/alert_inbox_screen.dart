@@ -1,13 +1,19 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 
+import '../../../app/route_paths.dart';
 import '../../../domain/alert_inbox_item.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/panel_card.dart';
 import '../../locations/state/location_state.dart';
 import '../state/inbox_state.dart';
+
+const _inboxLoadErrorMessage =
+    'Unable to load alerts right now. Pull to refresh and try again.';
+final _sentAtFormat = DateFormat('EEE, MMM d h:mm a');
 
 class AlertInboxScreen extends ConsumerWidget {
   const AlertInboxScreen({super.key});
@@ -24,7 +30,7 @@ class AlertInboxScreen extends ConsumerWidget {
           await ref.read(inboxProvider.future);
         },
         child: ListView(
-          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+          padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
           children: <Widget>[
             PanelCard(
               child: Column(
@@ -32,13 +38,13 @@ class AlertInboxScreen extends ConsumerWidget {
                 children: <Widget>[
                   Text(
                     'Alert Inbox',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Combined alerts from the backend scheduler. Tap an alert to jump to a resort forecast.',
+                    'Tap an alert to jump to a resort forecast.',
                     style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -46,7 +52,7 @@ class AlertInboxScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             inboxAsync.when(
               data: (payload) {
                 if (payload.items.isEmpty) {
@@ -62,7 +68,7 @@ class AlertInboxScreen extends ConsumerWidget {
                   children: payload.items
                       .map(
                         (item) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: _InboxItemCard(item: item),
                         ),
                       )
@@ -73,7 +79,10 @@ class AlertInboxScreen extends ConsumerWidget {
                 padding: EdgeInsets.symmetric(vertical: 60),
                 child: Center(child: CircularProgressIndicator()),
               ),
-              error: (error, stack) => PanelCard(child: Text(error.toString())),
+              error: (error, stack) {
+                debugPrint('Failed loading inbox alerts: $error');
+                return const PanelCard(child: Text(_inboxLoadErrorMessage));
+              },
             ),
           ],
         ),
@@ -89,9 +98,7 @@ class _InboxItemCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final sentAt = DateFormat(
-      'EEE, MMM d h:mm a',
-    ).format(item.sentAt.toLocal());
+    final sentAt = _sentAtFormat.format(item.sentAt.toLocal());
     final title = Text(
       item.title,
       style: Theme.of(
@@ -139,14 +146,14 @@ class _InboxItemCard extends ConsumerWidget {
                           style: Theme.of(context).textTheme.bodySmall
                               ?.copyWith(color: AppColors.textSecondary),
                         ),
-                        trailing: const Icon(Icons.chevron_right),
+                        trailing: const Icon(CupertinoIcons.chevron_right),
                         onTap: () async {
                           await ref
                               .read(selectedLocationControllerProvider.notifier)
                               .setLocation(resort.locationId);
                           if (context.mounted) {
                             context.pop();
-                            context.go('/forecast');
+                            context.go(AppRoutePaths.forecast);
                           }
                         },
                       ),

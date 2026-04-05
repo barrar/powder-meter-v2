@@ -1,5 +1,3 @@
-import 'dart:convert';
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_database/firebase_database.dart';
 import 'package:flutter/foundation.dart';
@@ -11,16 +9,26 @@ import '../../../domain/forecast_point.dart';
 import '../../locations/state/location_state.dart';
 import '../presentation/forecast_logic.dart';
 
-Map<String, dynamic>? _toJsonMap(Object? value) {
-  if (value == null || value is! Map) {
-    return null;
+Object? _normalizeJsonValue(Object? value) {
+  if (value is Map) {
+    return <String, dynamic>{
+      for (final entry in value.entries)
+        entry.key.toString(): _normalizeJsonValue(entry.value),
+    };
   }
 
-  final normalized = jsonDecode(jsonEncode(value));
+  if (value is List) {
+    return value.map(_normalizeJsonValue).toList(growable: false);
+  }
+
+  return value;
+}
+
+Map<String, dynamic>? _toJsonMap(Object? value) {
+  final normalized = _normalizeJsonValue(value);
   if (normalized is! Map<String, dynamic>) {
     return null;
   }
-
   return normalized;
 }
 

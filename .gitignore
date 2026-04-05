@@ -1,46 +1,71 @@
-# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
-
-# dependencies
-/node_modules
-/.pnp
+# Dependencies
+node_modules/
+.pnp
 .pnp.js
 .yarn/install-state.gz
 
-# testing
-/coverage
+# Build and generated output
+build/
+dist/
+out/
+.next/
+coverage/
+backend/functions/lib/
+flutter-app/build/
+flutter-app/.dart_tool/
+flutter-app/.flutter-plugins-dependencies
+flutter-app/ios/Flutter/Generated.xcconfig
+flutter-app/ios/Flutter/Flutter.podspec
+flutter-app/ios/Flutter/ephemeral/
+flutter-app/ios/Flutter/flutter_export_environment.sh
+flutter-app/ios/.symlinks/
+flutter-app/ios/Pods/
+flutter-app/ios/**/xcuserdata/
+flutter-app/ios/**/DerivedData/
+flutter-app/ios/**/xcshareddata/swiftpm/
+flutter-app/android/.gradle/
+flutter-app/android/app/release/
 
-# next.js
-/.next/
-/out/
-
-# production
-/build
-
-# misc
-.DS_Store
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+!*.env.example
 *.pem
+*.key
+*.p12
+*.jks
+*.keystore
+key.properties
+local.properties
+flutter-app/android/app/google-services.json
+flutter-app/ios/Runner/GoogleService-Info.plist
+flutter-app/config/firebase*.env
+!flutter-app/config/firebase.env.example
+flutter-app/firebase.json
 
-# debug
+# Firebase local cache
+.firebase/
+
+# Logs and temporary files
+*.log
+backend/firepit-log.txt
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 firebase-debug.log*
 firestore-debug.log*
 ui-debug.log*
-
-# local env files
-.env*.local
-
-# vercel
-.vercel
-
-# firebase
-.firebase/
-flutter-app/android/app/google-services.json
-flutter-app/ios/Runner/GoogleService-Info.plist
-flutter-app/config/firebase*.env
-!flutter-app/config/firebase.env.example
-
-# typescript
 *.tsbuildinfo
 next-env.d.ts
+.DS_Store
+**/.DS_Store
+
+# Local editor/tooling state
+.cursor/
+.vscode/
+*.iml
+.idea/
+
+# Duplicate local launcher-source image; app assets live under flutter-app/assets.
+/icon.png

@@ -1,10 +1,4 @@
-import type { DevicePlatform } from "./contracts";
-
-export type UserDoc = {
-  uid: string;
-  createdAt: FirebaseFirestore.Timestamp;
-  lastActiveAt: FirebaseFirestore.Timestamp;
-};
+export type DevicePlatform = "ios" | "android";
 
 export type DeviceDoc = {
   deviceId: string;

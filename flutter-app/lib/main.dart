@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/services.dart';
@@ -5,8 +7,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 
 import 'app/app.dart';
+import 'app/route_paths.dart';
 import 'app/router.dart';
 import 'data/providers.dart';
+import 'features/alerts/state/inbox_state.dart';
 import 'features/forecast/state/forecast_state.dart';
 import 'features/locations/state/location_state.dart';
 import 'services/firebase_bootstrap.dart';
@@ -15,6 +19,13 @@ import 'services/notification_service.dart';
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarIconBrightness: Brightness.light,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: Brightness.light,
+  ));
   tz_data.initializeTimeZones();
   final prefsFuture = SharedPreferences.getInstance();
   final firebaseFuture = initializeFirebase();
@@ -36,26 +47,57 @@ class _Bootstrap extends ConsumerStatefulWidget {
   ConsumerState<_Bootstrap> createState() => _BootstrapState();
 }
 
-class _BootstrapState extends ConsumerState<_Bootstrap> {
-  bool _notificationsReady = false;
-  bool _forecastPrefetchStarted = false;
+class _BootstrapState extends ConsumerState<_Bootstrap>
+    with WidgetsBindingObserver {
+  static const _forecastRefreshInterval = Duration(hours: 1);
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    unawaited(_performStartupTasks());
+  }
 
-    if (_notificationsReady) {
+  Future<void> _performStartupTasks() async {
+    await _initNotifications();
+    if (!mounted) {
       return;
     }
-
-    _notificationsReady = true;
-    _initNotifications();
-
-    if (_forecastPrefetchStarted) {
-      return;
-    }
-    _forecastPrefetchStarted = true;
+    // Prime forecast data once at app startup to reduce first-view latency.
     ref.read(forecastProvider.future);
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      return;
+    }
+    _refreshForegroundData();
+  }
+
+  void _refreshForegroundData() {
+    ref.invalidate(inboxProvider);
+
+    if (_shouldRefreshForecast()) {
+      ref.invalidate(forecastProvider);
+    }
+  }
+
+  bool _shouldRefreshForecast() {
+    final forecastAsync = ref.read(forecastProvider);
+    if (forecastAsync.isLoading) {
+      return false;
+    }
+
+    final forecast = forecastAsync.asData?.value;
+    if (forecast == null || forecast.forecast.isEmpty) {
+      return true;
+    }
+
+    final forecastAge = DateTime.now().toUtc().difference(
+      forecast.generatedAt.toUtc(),
+    );
+    return forecastAge >= _forecastRefreshInterval;
   }
 
   Future<void> _initNotifications() async {
@@ -71,9 +113,16 @@ class _BootstrapState extends ConsumerState<_Bootstrap> {
 
     await service.initialize(
       onOpenInbox: () {
-        router.go('/alerts/inbox');
+        _refreshForegroundData();
+        router.go(AppRoutePaths.alertInbox);
       },
     );
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
   }
 
   @override

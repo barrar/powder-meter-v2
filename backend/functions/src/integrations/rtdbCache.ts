@@ -1,4 +1,5 @@
-import { getAdminRtdb } from "../utils/firebase";
+import { logger } from "firebase-functions";
+import { adminRtdb } from "../utils/firebase";
 import type { ForecastPoint } from "../domain/forecastTypes";
 
 const DEFAULT_CACHE_TTL_SECONDS = 4 * 60 * 60;
@@ -36,12 +37,15 @@ export type CacheWriteOptions = {
 
 const toDocId = (key: string) => key.replace(/[^A-Za-z0-9_-]/g, "_");
 
-export const readCache = async <T>(key: string, options: CacheReadOptions = {}): Promise<CacheReadResult<T> | null> => {
+export const readCache = async <T>(
+  key: string,
+  options: CacheReadOptions = {},
+): Promise<CacheReadResult<T> | null> => {
   const { allowStale = false, maxAgeSeconds = DEFAULT_CACHE_TTL_SECONDS } = options;
 
   try {
     const docId = toDocId(key);
-    const snapshot = await getAdminRtdb().ref(`${CACHE_COLLECTION}/${docId}`).get();
+    const snapshot = await adminRtdb.ref(`${CACHE_COLLECTION}/${docId}`).get();
     if (!snapshot.exists()) return null;
 
     const parsed = snapshot.val() as CachedPayload | null;
@@ -62,7 +66,7 @@ export const readCache = async <T>(key: string, options: CacheReadOptions = {}):
       isStale,
     };
   } catch (error) {
-    console.warn("RTDB cache read failed", { key, error });
+    logger.warn("RTDB cache read failed", { key, error });
     return null;
   }
 };
@@ -75,12 +79,12 @@ export const writeCache = async (key: string, data: unknown, options: CacheWrite
       cachedAtMs: Date.now(),
       expiresAtMs: options.expiresAtMs ?? null,
     };
-    await getAdminRtdb().ref(`${CACHE_COLLECTION}/${docId}`).set(payload);
+    await adminRtdb.ref(`${CACHE_COLLECTION}/${docId}`).set(payload);
   } catch (error) {
-    console.warn("RTDB cache write failed", { key, error });
+    logger.warn("RTDB cache write failed", { key, error });
   }
 };
 
 export const writePublicForecastSnapshot = async (payload: PublicForecastPayload) => {
-  await getAdminRtdb().ref(`${PUBLIC_FORECAST_COLLECTION}/${payload.locationId}`).set(payload);
+  await adminRtdb.ref(`${PUBLIC_FORECAST_COLLECTION}/${payload.locationId}`).set(payload);
 };

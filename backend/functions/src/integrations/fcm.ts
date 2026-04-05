@@ -1,7 +1,13 @@
-import type { MessagingPayload } from "firebase-admin/messaging";
 import { adminMessaging } from "../utils/firebase";
 
-export const sendPush = async (tokens: string[], payload: MessagingPayload, data?: Record<string, string>) => {
+type PushPayload = {
+  notification?: {
+    title?: string;
+    body?: string;
+  };
+};
+
+export const sendPush = async (tokens: string[], payload: PushPayload, data?: Record<string, string>) => {
   if (!tokens.length) {
     return {
       successCount: 0,

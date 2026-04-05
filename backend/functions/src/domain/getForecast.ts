@@ -14,7 +14,7 @@ import {
   parseNumber,
 } from "./forecastUtils";
 import type { NOAAGridpointResponse } from "./noaaGridpointTypes";
-import type { ForecastPoint } from "./forecastTypes";
+import type { ForecastPoint, NOAAValue } from "./forecastTypes";
 
 dayjs.extend(utc);
 
@@ -30,6 +30,11 @@ export type CachedForecastResult = {
   forecast: ForecastPoint[];
   cache: ForecastCacheMetadata;
 };
+
+const buildLookupMap = (values: NOAAValue[]) =>
+  new Map<string, number | null>(
+    values.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
+  );
 
 const buildForecastPoints = (data: NOAAGridpointResponse): ForecastPoint[] => {
   const nowUtc = dayjs.utc();
@@ -47,27 +52,13 @@ const buildForecastPoints = (data: NOAAGridpointResponse): ForecastPoint[] => {
 
   const baseTimes = baseSeries.map((entry) => intervalStart(entry.validTime));
 
-  const snowByStart = new Map<string, number | null>(
-    snowfall.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
-  const precipByStart = new Map<string, number | null>(
-    quantitativePrecip.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
-  const probByStart = new Map<string, number | null>(
-    precipProbability.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
-  const tempByStart = new Map<string, number | null>(
-    temperature.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
-  const windByStart = new Map<string, number | null>(
-    windSpeed.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
-  const windGustByStart = new Map<string, number | null>(
-    windGust.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
-  const cloudByStart = new Map<string, number | null>(
-    skyCover.map((entry) => [intervalStart(entry.validTime), parseNumber(entry.value)]),
-  );
+  const snowByStart = buildLookupMap(snowfall);
+  const precipByStart = buildLookupMap(quantitativePrecip);
+  const probByStart = buildLookupMap(precipProbability);
+  const tempByStart = buildLookupMap(temperature);
+  const windByStart = buildLookupMap(windSpeed);
+  const windGustByStart = buildLookupMap(windGust);
+  const cloudByStart = buildLookupMap(skyCover);
 
   const tempValues = fillNearest(
     baseTimes,

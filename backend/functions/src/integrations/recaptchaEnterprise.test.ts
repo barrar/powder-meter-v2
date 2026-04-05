@@ -20,7 +20,7 @@ describe("verifyRecaptchaEnterpriseToken", () => {
           success: true,
           score: 0.9,
           action: "api_request",
-          hostname: "powder-meter-84ac5.web.app",
+          hostname: "powder-meter.example.web.app",
         }),
         { status: 200 },
       ),
@@ -37,7 +37,7 @@ describe("verifyRecaptchaEnterpriseToken", () => {
       success: true,
       score: 0.9,
       action: "api_request",
-      hostname: "powder-meter-84ac5.web.app",
+      hostname: "powder-meter.example.web.app",
       challengeTs: undefined,
     });
     expect(fetchMock).toHaveBeenCalledTimes(1);

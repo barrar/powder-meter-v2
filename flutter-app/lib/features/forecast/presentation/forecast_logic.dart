@@ -7,6 +7,7 @@ import '../../../domain/forecast_point.dart';
 const double _rainWarningThreshold = 10;
 const double _rainPrecipThreshold = 0.02;
 const double _windWarningThreshold = 20;
+const double _windGustDisplayThresholdMph = 5;
 const int _maxWarningRangeMs = 24 * 60 * 60 * 1000;
 
 class ForecastChartPoint {
@@ -95,6 +96,41 @@ class BluebirdWindow {
 String _normalizeTimeLabel(String value) =>
     value.replaceAll(RegExp(r'\s+'), '').toLowerCase();
 
+int? roundMphUp(double? value) => value?.ceil();
+
+double? resolveDisplayWindGustMph({
+  required double? windMph,
+  required double? windGustMph,
+}) {
+  if (windMph == null || windGustMph == null) {
+    return null;
+  }
+  if (windGustMph - windMph < _windGustDisplayThresholdMph) {
+    return null;
+  }
+  return windGustMph;
+}
+
+String formatWindRangeMph({
+  required double? windMph,
+  required double? windGustMph,
+}) {
+  final roundedWind = roundMphUp(windMph);
+  if (roundedWind == null) {
+    return '-';
+  }
+
+  final qualifyingGust = resolveDisplayWindGustMph(
+    windMph: windMph,
+    windGustMph: windGustMph,
+  );
+  final roundedGust = roundMphUp(qualifyingGust);
+  if (roundedGust == null) {
+    return '$roundedWind mph';
+  }
+  return '$roundedWind-$roundedGust mph';
+}
+
 tz.TZDateTime _toTzDate(DateTime value, String timezone) {
   final location = tz.getLocation(timezone);
   return tz.TZDateTime.from(value.toUtc(), location);
@@ -170,7 +206,12 @@ List<ForecastChartPoint> buildChartData(
             isRain && hasMeaningfulPrecip && hasRainProbability;
         final chartProbability = showRainRisk ? adjustedProbability : null;
 
-        final peakWind = point.windGustMph ?? point.windMph;
+        final peakWind =
+            resolveDisplayWindGustMph(
+              windMph: point.windMph,
+              windGustMph: point.windGustMph,
+            ) ??
+            point.windMph;
         final showWindRisk =
             peakWind != null && peakWind > _windWarningThreshold;
 
@@ -311,11 +352,6 @@ List<WarningRange> buildWarnings(List<ForecastChartPoint> chartData) {
     ..sort((a, b) => a.startIndex.compareTo(b.startIndex));
 }
 
-String _formatMph(double? value) {
-  if (value == null) return '-';
-  return '${(value * 10).round() / 10} mph';
-}
-
 String _formatPercent(double? value) {
   if (value == null) return '-';
   return '${value.round()}%';
@@ -382,8 +418,13 @@ List<WarningDetail> buildWarningDetails(
     final averageWind = windValues.isEmpty
         ? null
         : windValues.reduce((a, b) => a + b) / windValues.length;
-    final peakWind = points
-        .map((point) => point.base.windGustMph)
+    final peakWindGust = points
+        .map(
+          (point) => resolveDisplayWindGustMph(
+            windMph: point.base.windMph,
+            windGustMph: point.base.windGustMph,
+          ),
+        )
         .whereType<double>()
         .fold<double?>(null, (acc, next) {
           if (acc == null) return next;
@@ -396,7 +437,7 @@ List<WarningDetail> buildWarningDetails(
         alert: 'wind',
         rangeLabel: rangeLabel,
         summaryText:
-            'Average ${_formatMph(averageWind)}, peak ${_formatMph(peakWind)}',
+            'Wind ${formatWindRangeMph(windMph: averageWind, windGustMph: peakWindGust)}',
       ),
     );
   }
@@ -414,23 +455,4 @@ List<BluebirdWindow> buildBluebirdWindows(List<ForecastChartPoint> chartData) {
         ),
       )
       .toList(growable: false);
-}
-
-List<DateTime> buildXAxisTicks(List<ForecastChartPoint> chartData) {
-  final ticks = <DateTime>[];
-
-  for (var index = 0; index < chartData.length; index += 1) {
-    final point = chartData[index];
-    final previous = index > 0 ? chartData[index - 1] : null;
-
-    if (previous == null || previous.dayLabel != point.dayLabel) {
-      ticks.add(point.chartTime);
-    }
-  }
-
-  if (ticks.length <= 1) {
-    return ticks;
-  }
-
-  return ticks.sublist(1);
 }

@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -7,6 +8,13 @@ import '../../../shared/app_colors.dart';
 import '../../../shared/panel_card.dart';
 import '../../locations/state/location_state.dart';
 import '../state/alert_rules_state.dart';
+
+const _settingsLoadErrorMessage =
+    'Unable to load alert settings right now. Please try again.';
+const _ruleDeleteErrorMessage =
+    'Unable to delete this rule right now. Please try again.';
+const _ruleSaveErrorMessage =
+    'Unable to save this rule right now. Please try again.';
 
 class AlertSettingsScreen extends ConsumerWidget {
   const AlertSettingsScreen({super.key});
@@ -19,7 +27,7 @@ class AlertSettingsScreen extends ConsumerWidget {
     return SafeArea(
       bottom: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -29,7 +37,7 @@ class AlertSettingsScreen extends ConsumerWidget {
                 children: <Widget>[
                   Text(
                     'Alert Settings',
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
                       fontWeight: FontWeight.w700,
                     ),
                   ),
@@ -43,7 +51,7 @@ class AlertSettingsScreen extends ConsumerWidget {
                 ],
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 8),
             rulesAsync.when(
               data: (rules) {
                 return Column(
@@ -59,7 +67,7 @@ class AlertSettingsScreen extends ConsumerWidget {
                     else
                       ...rules.map(
                         (rule) => Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
+                          padding: const EdgeInsets.only(bottom: 8),
                           child: _RuleEditorCard(
                             key: ValueKey(rule.id),
                             rule: rule,
@@ -96,14 +104,17 @@ class AlertSettingsScreen extends ConsumerWidget {
                             .read(alertRulesControllerProvider.notifier)
                             .saveRule(template);
                       },
-                      icon: const Icon(Icons.add),
+                      icon: const Icon(CupertinoIcons.add),
                       label: const Text('Add Rule'),
                     ),
                   ],
                 );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stack) => PanelCard(child: Text(error.toString())),
+              error: (error, stack) {
+                debugPrint('Failed loading alert settings: $error');
+                return const PanelCard(child: Text(_settingsLoadErrorMessage));
+              },
             ),
           ],
         ),
@@ -141,6 +152,18 @@ class _RuleEditorCardState extends State<_RuleEditorCard> {
   @override
   void initState() {
     super.initState();
+    _syncFromRule();
+  }
+
+  @override
+  void didUpdateWidget(covariant _RuleEditorCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.rule != oldWidget.rule) {
+      _syncFromRule();
+    }
+  }
+
+  void _syncFromRule() {
     _locationId = widget.rule.locationId;
     _minSnowInches = widget.rule.minSnowInches;
     _maxRainProbability = widget.rule.maxRainProbability;
@@ -294,10 +317,13 @@ class _RuleEditorCardState extends State<_RuleEditorCard> {
                     try {
                       await widget.onDelete();
                     } catch (error) {
+                      debugPrint(
+                        'Failed deleting rule ${widget.rule.id}: $error',
+                      );
                       if (!context.mounted) return;
-                      ScaffoldMessenger.of(
-                        context,
-                      ).showSnackBar(SnackBar(content: Text(error.toString())));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text(_ruleDeleteErrorMessage)),
+                      );
                       return;
                     }
 
@@ -306,22 +332,33 @@ class _RuleEditorCardState extends State<_RuleEditorCard> {
                       const SnackBar(content: Text('Rule deleted.')),
                     );
                   },
-                  icon: const Icon(Icons.delete_outline),
+                  icon: const Icon(CupertinoIcons.delete),
                   label: const Text('Delete'),
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
                   onPressed: () async {
-                    await widget.onSave(
-                      widget.rule.copyWith(
-                        locationId: _locationId,
-                        minSnowInches: _minSnowInches,
-                        maxRainProbability: _maxRainProbability,
-                        maxWindMph: _maxWindMph,
-                        lookaheadDays: _lookaheadDays,
-                        enabled: _enabled,
-                      ),
-                    );
+                    try {
+                      await widget.onSave(
+                        widget.rule.copyWith(
+                          locationId: _locationId,
+                          minSnowInches: _minSnowInches,
+                          maxRainProbability: _maxRainProbability,
+                          maxWindMph: _maxWindMph,
+                          lookaheadDays: _lookaheadDays,
+                          enabled: _enabled,
+                        ),
+                      );
+                    } catch (error) {
+                      debugPrint(
+                        'Failed saving rule ${widget.rule.id}: $error',
+                      );
+                      if (!context.mounted) return;
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text(_ruleSaveErrorMessage)),
+                      );
+                      return;
+                    }
 
                     if (!context.mounted) return;
                     ScaffoldMessenger.of(context).showSnackBar(

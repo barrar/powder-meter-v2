@@ -2,7 +2,7 @@ import type { ForecastLocation } from "../data/forecastLocations";
 import type { NOAAGridpointResponse } from "../domain/noaaGridpointTypes";
 import { ApiHttpError } from "../utils/httpErrors";
 
-const NOAA_USER_AGENT = process.env.NOAA_USER_AGENT ?? "(powdermeter.com, contact@powdermeter.com)";
+const NOAA_USER_AGENT = process.env.NOAA_USER_AGENT ?? "(your-app.example, contact@example.com)";
 
 export type NOAAGridpointFetchResult = {
   data: NOAAGridpointResponse;

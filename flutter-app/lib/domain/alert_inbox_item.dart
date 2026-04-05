@@ -40,7 +40,9 @@ class AlertInboxResort {
       locationLabel: json['locationLabel'] as String,
       timezone: json['timezone'] as String,
       days: (json['days'] as List<dynamic>)
-          .map((item) => MatchedDaySummary.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => MatchedDaySummary.fromJson(item as Map<String, dynamic>),
+          )
           .toList(growable: false),
     );
   }
@@ -68,17 +70,16 @@ class AlertInboxItem {
       body: json['body'] as String,
       sentAt: DateTime.parse(json['sentAt'] as String),
       resorts: (json['resorts'] as List<dynamic>)
-          .map((item) => AlertInboxResort.fromJson(item as Map<String, dynamic>))
+          .map(
+            (item) => AlertInboxResort.fromJson(item as Map<String, dynamic>),
+          )
           .toList(growable: false),
     );
   }
 }
 
 class AlertInboxResponse {
-  const AlertInboxResponse({
-    required this.items,
-    required this.nextCursor,
-  });
+  const AlertInboxResponse({required this.items, required this.nextCursor});
 
   final List<AlertInboxItem> items;
   final String? nextCursor;

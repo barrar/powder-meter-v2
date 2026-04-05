@@ -12,7 +12,7 @@
 
 ## Environment Variables (Functions)
 - `POWDER_METER_REGION` (default `us-central1`)
-- `NOAA_USER_AGENT` (default `(powdermeter.com, contact@powdermeter.com)`)
+- `NOAA_USER_AGENT` (set to an app/contact value accepted by NOAA)
 - `POWDER_METER_DATABASE_URL` (required for RTDB NOAA cache path: `system/noaaCache/entries/*`)
 
 ## Scheduler Behavior
@@ -50,5 +50,5 @@ cd ..
 firebase deploy --only functions,firestore
 
 cd ..
-firebase deploy --only hosting --project powder-meter-84ac5 --config firebase.hosting.json
+firebase deploy --only hosting --project <your-project-id> --config firebase.hosting.json
 ```

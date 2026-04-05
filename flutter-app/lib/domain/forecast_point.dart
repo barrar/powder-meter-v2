@@ -52,10 +52,7 @@ class ForecastPoint {
 }
 
 class ForecastResponse {
-  const ForecastResponse({
-    required this.generatedAt,
-    required this.forecast,
-  });
+  const ForecastResponse({required this.generatedAt, required this.forecast});
 
   final DateTime generatedAt;
   final List<ForecastPoint> forecast;

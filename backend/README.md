@@ -27,10 +27,10 @@ npm run test
 3. Deploy (after Firebase CLI auth/project setup):
 ```bash
 cd ..
-firebase use powder-meter-84ac5
+firebase use --add <your-project-id>
 firebase deploy --only functions,firestore
 cd ..
-firebase deploy --only hosting --project powder-meter-84ac5 --config firebase.hosting.json
+firebase deploy --only hosting --project <your-project-id> --config firebase.hosting.json
 ```
 
 ## Important Environment Variables

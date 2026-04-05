@@ -10,7 +10,11 @@ const resolveDatabaseUrl = () => {
     return process.env.POWDER_METER_DATABASE_URL;
   }
 
-  const projectId = process.env.GCLOUD_PROJECT ?? process.env.PROJECT_ID ?? "powder-meter-84ac5";
+  const projectId = process.env.GCLOUD_PROJECT ?? process.env.PROJECT_ID;
+  if (!projectId) {
+    throw new Error("Set POWDER_METER_DATABASE_URL, GCLOUD_PROJECT, or PROJECT_ID before initializing Firebase.");
+  }
+
   return `https://${projectId}-default-rtdb.firebaseio.com`;
 };
 
@@ -24,4 +28,4 @@ export const adminAuth = getAuth(app);
 export const adminDb = getFirestore(app);
 export const adminMessaging = getMessaging(app);
 export const adminAppCheck = getAppCheck(app);
-export const getAdminRtdb = () => getDatabase(app);
+export const adminRtdb = getDatabase(app);
