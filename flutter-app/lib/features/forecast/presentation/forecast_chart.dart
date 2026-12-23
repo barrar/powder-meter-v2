@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:material_ui/material_ui.dart';
 import 'package:syncfusion_flutter_charts/charts.dart';
 
 import '../../../shared/app_colors.dart';
@@ -97,7 +98,7 @@ class _ForecastChartState extends State<ForecastChart> {
             ),
           ];
 
-    return SfCartesianChart(
+    final chart = SfCartesianChart(
       plotAreaBorderWidth: 0,
       enableSideBySideSeriesPlacement: false,
       onChartTouchInteractionDown: _handleChartTap,
@@ -107,8 +108,8 @@ class _ForecastChartState extends State<ForecastChart> {
         axisLine: const AxisLine(color: Color.fromRGBO(203, 213, 245, 0.35)),
         labelStyle: const TextStyle(
           color: Color.fromRGBO(215, 227, 255, 1),
-          fontWeight: FontWeight.w600,
-          fontSize: 11,
+          fontWeight: kIsWeb ? FontWeight.w500 : FontWeight.w600,
+          fontSize: kIsWeb ? 12 : 11,
         ),
         interval: 1,
         axisLabelFormatter: (details) {
@@ -201,6 +202,18 @@ class _ForecastChartState extends State<ForecastChart> {
           onPointTap: _handlePointTap,
         ),
       ],
+    );
+
+    if (!kIsWeb || MediaQuery.devicePixelRatioOf(context) >= 1.5) {
+      return chart;
+    }
+
+    // Supersample only the plot on low-density displays. The outer filter
+    // averages each 2x2 block without changing layout or pointer coordinates.
+    return Transform.scale(
+      scale: 0.5,
+      filterQuality: FilterQuality.low,
+      child: Transform.scale(scale: 2, child: chart),
     );
   }
 }

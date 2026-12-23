@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from assets/icons/powder-meter.svg by tool/generate_icons.py -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
-    android:width="24dp"
-    android:height="24dp"
-    android:viewportWidth="960"
-    android:viewportHeight="960">
-    <group android:translateY="960">
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="56" android:viewportHeight="56">
+    <group android:translateX="4" android:translateY="4">
         <path
-            android:fillColor="#FFFFFFFF"
-            android:pathData="M440-80v-73l-64 54-52-61 116-98v-152l-132 76-27 149-79-14 15-83-64 37-40-69 64-37-79-29 27-75 143 51 132-76-132-76-143 52-27-76 79-28-64-37 40-69 64 37-15-83 79-14 27 149 132 76v-152l-116-98 52-61 64 54v-74h80v74l64-54 52 61-116 98v152l131-76 27-149 79 14-15 83 64-37 40 69-64 37 79 28-27 76-143-52-131 76 131 76 143-51 27 75-79 29 64 37-40 69-64-37 15 83-79 14-27-149-131-76v152l116 98-52 61-64-54v73h-80Z" />
+            android:strokeColor="#FFFFFFFF"
+            android:strokeWidth="4.45"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:pathData="M24 2.775 L24 45.225 M42.381 13.388 L5.619 34.612 M42.381 34.612 L5.619 13.388 M18.375 6.025 L24 11.65 L29.625 6.025 M36.754 10.141 L34.695 17.825 L42.379 19.884 M42.379 28.116 L34.695 30.175 L36.754 37.859 M29.625 41.975 L24 36.35 L18.375 41.975 M11.246 37.859 L13.305 30.175 L5.621 28.116 M5.621 19.884 L13.305 17.825 L11.246 10.141" />
     </group>
 </vector>

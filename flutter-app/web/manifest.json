@@ -1,11 +1,11 @@
 {
-    "name": "powder_meter_flutter",
-    "short_name": "powder_meter_flutter",
+    "name": "Powder Meter",
+    "short_name": "Powder Meter",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#070f1f",
+    "theme_color": "#070f1f",
+    "description": "Snow forecasts, weather warnings, and bluebird windows for western US ski resorts.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

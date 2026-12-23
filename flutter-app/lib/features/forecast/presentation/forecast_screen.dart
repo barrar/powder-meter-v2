@@ -1,14 +1,17 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../../../domain/forecast_location.dart';
 import '../../../shared/app_colors.dart';
 import '../../../shared/panel_card.dart';
 import '../../locations/state/location_state.dart';
-import 'forecast_chart.dart';
 import '../state/forecast_state.dart';
+import 'forecast_chart.dart';
 import 'forecast_panels.dart';
+import 'web_links_stub.dart' if (dart.library.js_interop) 'web_links.dart';
 
+const _wideLayoutWidth = 720.0;
 const _forecastLoadErrorMessage =
     'Unable to load forecast right now. Please try again in a moment.';
 
@@ -38,9 +41,8 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
             children: <Widget>[
               Text(
                 'Forecast settings',
-                style: Theme.of(
-                  context,
-                ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+                style: Theme.of(context).textTheme.titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
               const SizedBox(height: 16),
               _LocationSelectors(
@@ -66,6 +68,11 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
   Widget build(BuildContext context) {
     final locations = ref.watch(locationsProvider);
     final selectedLocation = ref.watch(selectedLocationProvider);
+    if (kIsWeb) {
+      ref.listen(selectedLocationProvider, (_, _) {
+        _activeIndexNotifier.value = null;
+      });
+    }
     final chartData = ref.watch(chartDataProvider);
     final warningDetails = ref.watch(warningDetailsProvider);
     final bluebirdWindows = ref.watch(bluebirdWindowsProvider);
@@ -73,8 +80,7 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
 
     return SafeArea(
       bottom: false,
-      child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 16),
+      child: _ForecastScrollView(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: <Widget>[
@@ -82,35 +88,38 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: <Widget>[
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: <Widget>[
-                      Expanded(
-                        child: Text(
-                          selectedLocation.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Transform.translate(
-                        offset: const Offset(4, -4),
-                        child: FilledButton(
-                          style: FilledButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 14,
-                            ),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            visualDensity: VisualDensity.compact,
+                  if (kIsWeb)
+                    _LocationSelectors(payload: locations)
+                  else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: <Widget>[
+                        Expanded(
+                          child: Text(
+                            selectedLocation.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.titleLarge
+                                ?.copyWith(fontWeight: FontWeight.w700),
                           ),
-                          onPressed: () => _openSettingsMenu(locations),
-                          child: const Text('Set Location'),
                         ),
-                      ),
-                    ],
-                  ),
+                        Transform.translate(
+                          offset: const Offset(4, -4),
+                          child: FilledButton(
+                            style: FilledButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 14,
+                              ),
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                              visualDensity: VisualDensity.compact,
+                            ),
+                            onPressed: () => _openSettingsMenu(locations),
+                            child: const Text('Set Location'),
+                          ),
+                        ),
+                      ],
+                    ),
                   const SizedBox(height: 2),
                   const Divider(color: Color.fromRGBO(255, 255, 255, 0.2)),
                   const SizedBox(height: 2),
@@ -165,18 +174,60 @@ class _ForecastScreenState extends ConsumerState<ForecastScreen> {
               ),
             ),
             const SizedBox(height: 8),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: <Widget>[
-                WarningsPanel(warnings: warningDetails),
-                const SizedBox(height: 8),
-                BluebirdPanel(windows: bluebirdWindows),
-                const SizedBox(height: 8),
-              ],
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final warnings = WarningsPanel(warnings: warningDetails);
+                final bluebird = BluebirdPanel(windows: bluebirdWindows);
+                if (kIsWeb && constraints.maxWidth > _wideLayoutWidth) {
+                  return Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Expanded(child: warnings),
+                      const SizedBox(width: 8),
+                      Expanded(child: bluebird),
+                    ],
+                  );
+                }
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [warnings, const SizedBox(height: 8), bluebird],
+                );
+              },
             ),
+            const SizedBox(height: 8),
           ],
         ),
       ),
+    );
+  }
+}
+
+class _ForecastScrollView extends StatelessWidget {
+  const _ForecastScrollView({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const padding = EdgeInsets.fromLTRB(4, 4, 4, 16);
+    if (!kIsWeb) {
+      return SingleChildScrollView(padding: padding, child: child);
+    }
+
+    // Keep the footer at the bottom of short pages and in the scroll flow on long ones.
+    return CustomScrollView(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(padding: padding, child: child),
+        ),
+        const SliverFillRemaining(
+          hasScrollBody: false,
+          child: Align(
+            alignment: Alignment.bottomCenter,
+            child: ForecastFooter(),
+          ),
+        ),
+      ],
     );
   }
 }
@@ -208,13 +259,14 @@ class _LocationSelectors extends ConsumerWidget {
         .map(
           (location) => DropdownMenuItem<String>(
             value: location.id,
-            child: Text(location.label),
+            child: Text(location.label, overflow: TextOverflow.ellipsis),
           ),
         )
         .toList(growable: false);
 
     Widget stateSelector() {
       return DropdownButtonFormField<String>(
+        isExpanded: kIsWeb,
         initialValue: selectedState.id,
         decoration: const InputDecoration(labelText: 'State'),
         items: stateItems,
@@ -232,6 +284,7 @@ class _LocationSelectors extends ConsumerWidget {
 
     Widget locationSelector() {
       return DropdownButtonFormField<String>(
+        isExpanded: kIsWeb,
         initialValue: selectedLocation.id,
         decoration: const InputDecoration(labelText: 'Location'),
         items: locationItems,
@@ -247,7 +300,7 @@ class _LocationSelectors extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (BuildContext context, BoxConstraints constraints) {
-        final isWide = constraints.maxWidth > 720;
+        final isWide = constraints.maxWidth > _wideLayoutWidth;
 
         if (isWide) {
           return Row(
@@ -255,6 +308,7 @@ class _LocationSelectors extends ConsumerWidget {
               Expanded(child: stateSelector()),
               const SizedBox(width: 12),
               Expanded(child: locationSelector()),
+              if (kIsWeb) ...[const SizedBox(width: 16), const StoreBadges()],
             ],
           );
         }
@@ -265,6 +319,7 @@ class _LocationSelectors extends ConsumerWidget {
             stateSelector(),
             const SizedBox(height: 12),
             locationSelector(),
+            if (kIsWeb) const Center(child: StoreBadges()),
           ],
         );
       },

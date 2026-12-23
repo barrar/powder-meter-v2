@@ -1,8 +1,9 @@
+import 'package:cupertino_ui/cupertino_ui.dart' show CupertinoIcons;
 import 'package:firebase_analytics/firebase_analytics.dart';
-import 'package:flutter/cupertino.dart';
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'route_paths.dart';
 import '../data/providers.dart';
@@ -21,6 +22,11 @@ final appRouterProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     navigatorKey: navigatorKey,
     initialLocation: AppRoutePaths.forecast,
+    // Old web bookmarks for the native alert screens should open the forecast.
+    redirect: (context, state) =>
+        kIsWeb && state.uri.path != AppRoutePaths.forecast
+        ? AppRoutePaths.forecast
+        : null,
     routes: <RouteBase>[
       ShellRoute(
         observers: <NavigatorObserver>[
@@ -38,24 +44,26 @@ final appRouterProvider = Provider<GoRouter>((ref) {
               child: const ForecastScreen(),
             ),
           ),
-          GoRoute(
-            name: 'alert-settings',
-            path: AppRoutePaths.alertSettings,
-            pageBuilder: (context, state) => NoTransitionPage<void>(
-              key: state.pageKey,
+          if (!kIsWeb) ...[
+            GoRoute(
               name: 'alert-settings',
-              child: const AlertSettingsScreen(),
+              path: AppRoutePaths.alertSettings,
+              pageBuilder: (context, state) => NoTransitionPage<void>(
+                key: state.pageKey,
+                name: 'alert-settings',
+                child: const AlertSettingsScreen(),
+              ),
             ),
-          ),
-          GoRoute(
-            name: 'alert-inbox',
-            path: AppRoutePaths.alertInbox,
-            pageBuilder: (context, state) => NoTransitionPage<void>(
-              key: state.pageKey,
+            GoRoute(
               name: 'alert-inbox',
-              child: const AlertInboxScreen(),
+              path: AppRoutePaths.alertInbox,
+              pageBuilder: (context, state) => NoTransitionPage<void>(
+                key: state.pageKey,
+                name: 'alert-inbox',
+                child: const AlertInboxScreen(),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     ],
@@ -76,6 +84,10 @@ class _RootScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (kIsWeb) {
+      return Scaffold(body: child);
+    }
+
     final index = _indexForLocation(currentLocation);
 
     return Scaffold(

@@ -1,15 +1,16 @@
 # Powder Meter Flutter App
 
-Cross-platform client for Powder Meter on iOS, Android, macOS, and web.
+The web app shows resort forecasts, weather warnings, and bluebird windows.
+Android and iOS also support alert rules, push notifications, and inbox history.
 
 ## Stack
 - Flutter + Riverpod
 - Firebase Auth (anonymous)
-- Cloud Firestore (alert rules, inbox, devices)
+- Cloud Firestore (native alert rules, inbox, devices)
 - Firebase Realtime Database (forecast snapshots)
 - Firebase Analytics
 - Firebase Messaging (iOS/Android)
-- Firebase App Check
+- Firebase App Check (native apps)
 
 ## Structure
 - `lib/app` app shell, routes, and theme
@@ -20,13 +21,30 @@ Cross-platform client for Powder Meter on iOS, Android, macOS, and web.
 - `lib/domain` DTOs and entities
 - `lib/services` Firebase bootstrap + notifications
 
+## App icons
+
+Edit [the transparent SVG](assets/icons/powder-meter.svg) to change the snowflake.
+Keep its 48 × 48 viewBox and single stroked path so Android notifications can use
+the same geometry. The web build bundles this SVG as the browser icon.
+
+From `flutter-app`, run the following command with [uv](https://docs.astral.sh/uv/).
+
+```bash
+uv run tool/generate_icons.py
+```
+
+The script renders the web PNG fallback, install icons, Android launcher
+images and iOS icon catalog directly from the SVG. It also writes Android's
+white notification vector. The iOS, Apple touch and maskable web icons have
+white backgrounds. Android supplies a separate background for adaptive icons.
+
 ## Local Run
 ```bash
 cd flutter-app
 flutter pub get
-cp config/firebase.env.example config/firebase.dev.env
+cp -n config/firebase.env.example config/firebase.dev.env
 # Fill config/firebase.dev.env with real values.
-flutter run -d macos --dart-define-from-file=config/firebase.dev.env
+flutter run -d chrome --dart-define-from-file=config/firebase.dev.env
 ```
 
 ## Required Dart Defines
@@ -41,7 +59,6 @@ Required for web:
 - `FIREBASE_WEB_API_KEY`
 - `FIREBASE_WEB_APP_ID`
 - `FIREBASE_AUTH_DOMAIN`
-- `FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY`
 
 Required for Android:
 - `FIREBASE_ANDROID_API_KEY`
@@ -55,17 +72,29 @@ Required for iOS/macOS:
 Optional:
 - `FIREBASE_DATABASE_URL`
 - `FIREBASE_MEASUREMENT_ID` (recommended for web analytics)
-- `FIREBASE_APPCHECK_WEB_PROVIDER` (`enterprise` default, or `v3`)
 - `FIREBASE_APPCHECK_ANDROID_PROVIDER` (`debug` in debug builds, `play_integrity` otherwise)
 - `FIREBASE_APPCHECK_ANDROID_DEBUG_TOKEN` (used only when Android provider is `debug`)
 - `FIREBASE_APPCHECK_APPLE_PROVIDER` (`debug` in debug builds, `app_attest_with_device_check_fallback` otherwise)
 - `FIREBASE_APPCHECK_APPLE_DEBUG_TOKEN` (used only when Apple provider is `debug`)
 
-Example (web):
+## Local web build
+
+The web app signs in anonymously and reads forecast snapshots from Realtime
+Database. It skips App Check and reCAPTCHA, including on localhost. No site key
+or debug token is required. If App Check enforcement is enabled for Auth or
+Realtime Database, these requests will need a supported web provider. Keep
+the Firebase rules and enforcement settings intact.
+
+From `flutter-app/`, build and serve the app at http://localhost:3000.
+
 ```bash
-flutter run -d chrome \
-  --dart-define-from-file=config/firebase.dev.env
+flutter build web --debug --no-web-resources-cdn \
+  --dart-define-from-file=config/firebase.dev.env --output=build/local-web
+python3 -m http.server 3000 --bind 127.0.0.1 --directory build/local-web
 ```
+
+The debug build stays separate from the Hosting directory (`build/web`).
+To test web navigation, run `flutter test --platform chrome`.
 
 ## Native Firebase Files (Not Tracked)
 - `android/app/google-services.json` and `ios/Runner/GoogleService-Info.plist` are intentionally ignored by git.
@@ -74,8 +103,6 @@ flutter run -d chrome \
 
 ## Notes
 - Push registration runs only on iOS/Android.
-- macOS/web use in-app inbox for alerts.
-- `FIREBASE_APPCHECK_WEB_PROVIDER` supports `enterprise` (default) and `v3`.
+- macOS uses the in-app inbox for alerts.
 - Android production builds default to the Play Integrity App Check provider.
 - Apple production builds default to App Attest with Device Check fallback.
-- Local web runs (`localhost` / `127.0.0.1`) enable App Check debug token mode automatically; register the printed token in Firebase Console > App Check > Manage debug tokens.

@@ -7,8 +7,8 @@ cross-platform Flutter app backed by Firebase services.
 ## What You Can Do
 
 - Browse normalized resort forecasts (snow, rain, wind, temperature, cloud cover)
-- Configure alert rules by location and threshold
-- Receive alert notifications and review them in an in-app inbox
+- Configure alert rules by location and threshold in the native apps
+- Receive alert notifications and review them in the inbox on Android and iOS
 - Use forecast caching to reduce NOAA API load
 
 ## Screenshots
@@ -36,6 +36,10 @@ cross-platform Flutter app backed by Firebase services.
 
 ## Quick Start (Local)
 
+To run the web client against an existing Firebase project, follow the
+[local web build instructions](flutter-app/README.md#local-web-build).
+The web client is forecast-only. The steps below also set up the backend emulators.
+
 1. Install backend dependencies and verify backend code:
 
 ```bash
@@ -57,7 +61,7 @@ firebase emulators:start
 
 ```bash
 cd flutter-app
-cp config/firebase.env.example config/firebase.dev.env
+cp -n config/firebase.env.example config/firebase.dev.env
 # Fill config/firebase.dev.env with values from your Firebase project.
 flutter pub get
 flutter run -d macos --dart-define-from-file=config/firebase.dev.env

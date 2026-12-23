@@ -17,22 +17,40 @@
   <base href="$FLUTTER_BASE_HREF">
 
   <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
-  <meta name="description" content="A new Flutter project.">
+  <meta name="description" content="Snow forecasts, weather warnings, and bluebird windows for western US ski resorts.">
+  <meta name="theme-color" content="#070f1f">
 
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="powder_meter_flutter">
-  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+  <meta name="apple-mobile-web-app-title" content="Powder Meter">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 
   <!-- Favicon -->
-  <link rel="icon" type="image/png" href="favicon.png"/>
+  <link rel="icon" type="image/png" sizes="48x48" href="favicon.png">
+  <link rel="icon" type="image/svg+xml" sizes="any" href="assets/assets/icons/powder-meter.svg">
 
-  <title>powder_meter_flutter</title>
+  <title>Powder Meter</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
+  <script>
+    // Forecasts use Auth and Realtime Database. Skip the unused Firebase SDKs.
+    window.flutterfire_ignore_scripts = ['firestore', 'messaging', 'app_check'];
+
+    // FlutterFire restores the previous App Check provider before Dart startup.
+    // Remove only this app's saved provider settings from earlier web builds.
+    for (const store of ['localStorage', 'sessionStorage']) {
+      try {
+        window[store].removeItem('FlutterFire-[DEFAULT]-recaptchaType');
+        window[store].removeItem('FlutterFire-[DEFAULT]-recaptchaSiteKey');
+      } catch {
+        // Browser storage may be disabled.
+      }
+    }
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>

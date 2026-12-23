@@ -37,7 +37,7 @@ Future<ForecastResponse?> _readForecastSnapshot(
   String locationId,
 ) async {
   try {
-    return _readForecastSnapshotOnce(database, locationId);
+    return await _readForecastSnapshotOnce(database, locationId);
   } catch (error) {
     if (_isPermissionDenied(error)) {
       if (kDebugMode) {

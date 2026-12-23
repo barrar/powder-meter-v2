@@ -5,8 +5,6 @@ import 'package:flutter/foundation.dart';
 
 import 'firebase_options.dart';
 
-const _appCheckActivationTimeout = Duration(seconds: 8);
-const _defaultWebAppCheckProvider = 'enterprise';
 const _defaultAndroidAppCheckProvider = 'play_integrity';
 const _defaultAppleAppCheckProvider = 'app_attest_with_device_check_fallback';
 
@@ -21,54 +19,15 @@ Future<void> initializeFirebase() async {
     }
   }
 
-  // Web App Check activation can occasionally stall if provider setup is misconfigured.
-  // Never block app boot indefinitely waiting for App Check.
-  if (kIsWeb) {
-    await _activateAppCheckIfConfigured().timeout(
-      _appCheckActivationTimeout,
-      onTimeout: () {
-        if (kDebugMode) {
-          debugPrint(
-            'Timed out activating Firebase App Check after '
-            '${_appCheckActivationTimeout.inSeconds}s.',
-          );
-        }
-      },
-    );
-  } else {
-    await _activateAppCheckIfConfigured();
+  if (!kIsWeb) {
+    await _activateNativeAppCheck();
   }
 
   await _ensureAnonymousAuth();
 }
 
-Future<void> _activateAppCheckIfConfigured() async {
-  final webRecaptchaSiteKey = const String.fromEnvironment(
-    'FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY',
-  );
-  final webAppCheckProvider = const String.fromEnvironment(
-    'FIREBASE_APPCHECK_WEB_PROVIDER',
-    defaultValue: _defaultWebAppCheckProvider,
-  ).toLowerCase();
-
-  if (kIsWeb && webRecaptchaSiteKey.trim().isEmpty) {
-    throw StateError(
-      'Missing required Firebase App Check configuration: '
-      'FIREBASE_APPCHECK_RECAPTCHA_SITE_KEY.',
-    );
-  }
-
+Future<void> _activateNativeAppCheck() async {
   try {
-    if (kIsWeb) {
-      final useRecaptchaV3 = webAppCheckProvider == 'v3';
-      await FirebaseAppCheck.instance.activate(
-        providerWeb: useRecaptchaV3
-            ? ReCaptchaV3Provider(webRecaptchaSiteKey)
-            : ReCaptchaEnterpriseProvider(webRecaptchaSiteKey),
-      );
-      return;
-    }
-
     final androidProvider = _resolveAndroidAppCheckProvider();
     final appleProvider = _resolveAppleAppCheckProvider();
 

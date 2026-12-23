@@ -1,8 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz_data;
 
@@ -16,21 +17,38 @@ import 'features/locations/state/location_state.dart';
 import 'services/firebase_bootstrap.dart';
 import 'services/notification_service.dart';
 
+// Flutter web bundles only Roboto Regular by default.
+Future<void> _loadWebFonts() async {
+  try {
+    final roboto = FontLoader('Roboto')
+      ..addFont(rootBundle.load('assets/fonts/Roboto-Medium.ttf'))
+      ..addFont(rootBundle.load('assets/fonts/Roboto-Bold.ttf'));
+    await roboto.load();
+  } catch (error) {
+    debugPrint('Using the default web font: $error');
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Colors.transparent,
-    systemNavigationBarDividerColor: Colors.transparent,
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
   tz_data.initializeTimeZones();
   final prefsFuture = SharedPreferences.getInstance();
-  final firebaseFuture = initializeFirebase();
+  final startup = Future.wait([
+    initializeFirebase(),
+    if (kIsWeb) _loadWebFonts(),
+  ]);
   final prefs = await prefsFuture;
-  await firebaseFuture;
+  await startup;
 
   runApp(
     ProviderScope(
@@ -59,9 +77,11 @@ class _BootstrapState extends ConsumerState<_Bootstrap>
   }
 
   Future<void> _performStartupTasks() async {
-    await _initNotifications();
-    if (!mounted) {
-      return;
+    if (!kIsWeb) {
+      await _initNotifications();
+      if (!mounted) {
+        return;
+      }
     }
     // Prime forecast data once at app startup to reduce first-view latency.
     ref.read(forecastProvider.future);
@@ -76,7 +96,9 @@ class _BootstrapState extends ConsumerState<_Bootstrap>
   }
 
   void _refreshForegroundData() {
-    ref.invalidate(inboxProvider);
+    if (!kIsWeb) {
+      ref.invalidate(inboxProvider);
+    }
 
     if (_shouldRefreshForecast()) {
       ref.invalidate(forecastProvider);
